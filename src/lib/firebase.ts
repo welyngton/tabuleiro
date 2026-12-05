@@ -32,7 +32,11 @@ export function currentUser(): Promise<User> {
   if (!userReady) userReady = new Promise((resolve, reject) => {
     const unsub = onAuthStateChanged(auth, async u => {
       if (u) { unsub(); resolve(u); return; }
-      try { await signInAnonymously(auth); } catch (e) { unsub(); userReady = null; reject(e); }
+      try { await signInAnonymously(auth); }
+      catch {
+        // login anônimo desativado no projeto: pede login com Google
+        try { unsub(); resolve(await askLogin()); } catch (e) { userReady = null; reject(e); }
+      }
     });
   });
   return userReady;
@@ -79,3 +83,17 @@ export async function serverOffset(): Promise<number> {
   return offset;
 }
 export const serverNow = () => Date.now() + (offset ?? 0);
+
+function askLogin(): Promise<User> {
+  return new Promise((resolve, reject) => {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal col"><h3>Entre para jogar online</h3><p class="muted" style="margin:0">Use sua conta Google para entrar no ranking e jogar com outras pessoas.</p><button class="btn ok" data-g>Entrar com Google</button><button class="btn ghost" data-x>Agora não</button></div>`;
+    document.body.appendChild(bg);
+    bg.querySelector<HTMLButtonElement>('[data-g]')!.onclick = async () => {
+      try { const r = await signInWithPopup(auth, new GoogleAuthProvider()); bg.remove(); resolve(r.user); }
+      catch (e) { console.warn(e); }
+    };
+    bg.querySelector<HTMLButtonElement>('[data-x]')!.onclick = () => { bg.remove(); reject(new Error('Login necessário para jogar online')); };
+  });
+}
