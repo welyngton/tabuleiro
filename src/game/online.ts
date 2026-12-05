@@ -81,10 +81,14 @@ export async function joinGame(id: string) {
 }
 
 export function watchWaiting(kind: GameKind, cb: (games: GameDoc[]) => void, err: (e: Error) => void): Unsubscribe {
-  const q = query(collection(db, 'games'), where('game', '==', kind), where('status', '==', 'waiting'), where('public', '==', true), orderBy('createdAt', 'desc'), limit(30));
+  // consulta de igualdade simples (sem índice composto); filtra e ordena no cliente
+  const q = query(collection(db, 'games'), where('status', '==', 'waiting'), limit(200));
   return onSnapshot(q, s => {
     const now = Date.now();
-    cb(s.docs.map(d => ({ id: d.id, ...d.data() }) as GameDoc).filter(g => !g.createdAt || now - g.createdAt.toMillis() < 30 * 60000));
+    const ts = (g: GameDoc) => g.createdAt?.toMillis?.() ?? now;
+    cb(s.docs.map(d => ({ id: d.id, ...d.data() }) as GameDoc)
+      .filter(g => g.game === kind && g.public && now - ts(g) < 30 * 60000)
+      .sort((a, b) => ts(b) - ts(a)).slice(0, 30));
   }, err);
 }
 export function watchGame(id: string, cb: (g: GameDoc | null) => void, err: (e: Error) => void): Unsubscribe {
@@ -194,7 +198,9 @@ export async function myProfile() {
 }
 export async function recentGames(kind?: GameKind) {
   const u = await currentUser();
-  const q = query(collection(db, 'games'), where('playerUids', 'array-contains', u.uid), where('status', '==', 'finished'), orderBy('updatedAt', 'desc'), limit(20));
-  const docs = (await getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() }) as GameDoc);
-  return kind ? docs.filter(d => d.game === kind) : docs;
+  const q = query(collection(db, 'games'), where('playerUids', 'array-contains', u.uid), limit(300));
+  const docs = (await getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() }) as GameDoc)
+    .filter(d => d.status === 'finished' && (!kind || d.game === kind))
+    .sort((a, b) => (b.updatedAt?.toMillis?.() ?? 0) - (a.updatedAt?.toMillis?.() ?? 0));
+  return docs.slice(0, 20);
 }
