@@ -8,8 +8,9 @@ import { askPromotion } from '../game/screen';
 import { doneLessons } from './info';
 import { go, type Page } from './types';
 import { track } from '../lib/firebase';
-import { sfx, moveSound } from '../ui/sound';
+import { sfx, moveSound, startMusic, stopMusic } from '../ui/sound';
 import { celebrate } from '../ui/celebrate';
+import { onLessonsProgress } from '../game/achievements';
 
 export function lessonPage(kind: GameKind, id: string): Page {
   const list = LESSONS[kind];
@@ -58,6 +59,7 @@ export function lessonPage(kind: GameKind, id: string): Page {
     say(s.success ?? ['Muito bem!', 'Perfeito!', 'Isso aí!', 'Mandou bem!'][Math.floor(Math.random() * 4)], 'wow');
     if (lastStep) {
       const done = doneLessons(kind); if (!done.includes(lesson.id)) { done.push(lesson.id); localStorage.setItem('tab.lessons.' + kind, JSON.stringify(done)); }
+      onLessonsProgress(kind, done);
       track('lesson_complete', { game: kind, lesson: lesson.id });
       setTimeout(() => celebrate('Lição concluída!', `Você aprendeu: ${lesson.title}.`, 'win', list[idx + 1] ? [{ label: 'Próxima lição', cls: 'ok', fn: () => go(`/aprender/${kind}/${list[idx + 1].id}`) }] : [{ label: 'Hora de jogar!', cls: 'ok', fn: () => go(`/jogar/${kind}`) }]), 500);
       const next = list[idx + 1];
@@ -100,11 +102,12 @@ export function lessonPage(kind: GameKind, id: string): Page {
   };
   let destroyed = false;
   load();
+  startMusic(kind);
   return {
     el: h('div', { class: 'page' },
       h('div', { class: 'row', style: { marginBottom: '12px' } }, h('button', { class: 'btn ghost sm', onclick: () => go('/aprender/' + kind) }, '✕'), h('div', { class: 'progress', style: { flex: 1 } }, prog)),
       h('div', { class: 'game' }, h('div', { class: 'boardwrap' }, boardEl),
         h('div', { class: 'side' }, h('h2', null, `${idx + 1}. ${lesson.title}`), h('div', { class: 'coach' }, face, bubble), buttons))),
-    destroy: () => { destroyed = true; view.destroy(); },
+    destroy: () => { destroyed = true; stopMusic(); view.destroy(); },
   };
 }
