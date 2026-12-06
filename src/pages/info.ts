@@ -6,9 +6,10 @@ import { GAME_NAMES } from '../game/factory';
 import { pieceSVG, svgDataUri, mascotSVG } from '../art/pieces';
 import { LESSONS } from '../content/lessons';
 import { go, type Page } from './types';
-import { online, watchUser, googleLogin, GOOGLE_G } from '../lib/firebase';
+import { online, watchUser, googleLogin, GOOGLE_G, displayFirstName } from '../lib/firebase';
 import { ACHIEVEMENTS, unlocked, syncAchievements, medal } from '../game/achievements';
 import { toast } from '../ui/dom';
+import { startMusic, stopMusic } from '../ui/sound';
 
 const img = (t: string, c: 'w' | 'b', size = 96) => h('img', { src: svgDataUri(pieceSVG(t, c, size)), alt: '' });
 
@@ -34,11 +35,12 @@ export function homePage(): Page {
         btn));
     } else {
       cta.replaceChildren(h('div', { class: 'cta' },
-        h('div', { style: { flex: 1, minWidth: '260px' } }, h('h2', null, `Olá, ${(u.displayName || 'jogador').split(' ')[0]}!`), h('p', null, `Você já tem ${got} de ${ACHIEVEMENTS.length} conquistas. Seu progresso está salvo na sua conta.`)),
+        h('div', { style: { flex: 1, minWidth: '260px' } }, h('h2', null, `Olá, ${displayFirstName(u)}!`), h('p', null, `Você já tem ${got} de ${ACHIEVEMENTS.length} conquistas. Seu progresso está salvo na sua conta.`)),
         h('button', { class: 'btn', onclick: () => go('/conquistas') }, 'Ver conquistas')));
     }
   });
-  return { destroy: () => unsub(), el: h('div', { class: 'page' },
+  startMusic('home');
+  return { destroy: () => { unsub(); stopMusic(); }, el: h('div', { class: 'page' },
     cta,
     h('div', { class: 'hero' }, h('div', null,
       h('h1', null, 'Jogos de tabuleiro para jogar, aprender e competir.'),
