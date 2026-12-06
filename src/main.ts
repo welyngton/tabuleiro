@@ -29,7 +29,7 @@ const musicBtn = h('button', { class: 'chip sm', title: 'Ligar/desligar música'
 const paintMusic = () => { musicBtn.classList.toggle('on', isMusicOn()); };
 musicBtn.onclick = () => { setMusic(!isMusicOn()); paintMusic(); };
 paintMusic();
-app.append(h('header', { class: 'topbar' }, h('a', { class: 'brand', href: '#/' }, h('img', { src: '/favicon.svg', alt: '' }), 'Tabuleiro'), nav, h('div', { class: 'row', style: { gap: '6px' } }, soundBtn, musicBtn)), main);
+app.append(h('header', { class: 'topbar' }, h('a', { class: 'brand', href: '#/' }, h('img', { src: 'favicon.svg', alt: '' }), 'Tabuleiro'), nav, h('div', { class: 'row', style: { gap: '6px' } }, soundBtn, musicBtn)), main);
 
 let current: Page | null = null;
 function route() {

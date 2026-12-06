@@ -97,9 +97,10 @@ const TRACKS: Record<'chess' | 'checkers', Track> = {
   checkers: { bpm: 104, chords: [[62, 66, 69, 74], [59, 62, 66, 71], [55, 59, 62, 67], [57, 61, 64, 69]], bass: [50, 47, 43, 45], pattern: [0, 1, 2, 3, 2, 1, 2, 3], wave: 'sine', decay: 0.5, pad: 0.03 },
 };
 let musicTimer: number | null = null;
-let pendingMusic: 'chess' | 'checkers' | null = null;
+type MusicKind = 'chess' | 'checkers' | 'home';
+let pendingMusic: MusicKind | null = null;
 let playingKind: string | null = null;
-export function startMusic(kind: 'chess' | 'checkers') {
+export function startMusic(kind: MusicKind) {
   pendingMusic = kind;
   if (!isMusicOn()) return;
   if (!ctx || ctx.state !== 'running') { if (ctx) ctx.resume(); if (!ctx) return; }
@@ -107,6 +108,7 @@ export function startMusic(kind: 'chess' | 'checkers') {
   stopMusic(true);
   playingKind = kind;
   const c = ac();
+  if (kind === 'home') { startHouse(c); return; }
   const tr = TRACKS[kind];
   const step = 60 / tr.bpm / 2; // colcheias
   let next = c.currentTime + 0.1, i = 0;
@@ -133,6 +135,7 @@ export function startMusic(kind: 'chess' | 'checkers') {
 export function stopMusic(keepPending = false) {
   if (!keepPending) pendingMusic = null;
   if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  if (houseBus && ctx) { const hb = houseBus; houseBus = null; const t = ctx.currentTime; hb.gain.setValueAtTime(hb.gain.value, t); hb.gain.linearRampToValueAtTime(0, t + 0.3); setTimeout(() => hb.disconnect(), 600); }
   playingKind = null;
   if (ctx) { const t = ctx.currentTime; musicBus.gain.cancelScheduledValues(t); musicBus.gain.setValueAtTime(musicBus.gain.value, t); musicBus.gain.linearRampToValueAtTime(0, t + 0.4); }
 }
@@ -141,3 +144,63 @@ export function setMusic(on: boolean) {
   const k = pendingMusic;
   if (!on) { stopMusic(true); pendingMusic = k; } else if (k) startMusic(k);
 }
+
+// ---------- tela inicial: house eletrônico em estilo chiptune (composição original) ----------
+function startHouse(c: AudioContext) {
+  const bpm = 122, s16 = 60 / bpm / 4;
+  const bus = c.createGain(); bus.gain.value = 1; bus.connect(musicBus);
+  // canal dos acordes com "sidechain" (abaixa a cada bumbo) e filtro varrendo
+  const duck = c.createGain(); duck.gain.value = 1;
+  const filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 6; filt.frequency.value = 900;
+  duck.connect(filt).connect(bus);
+  musicBus.gain.cancelScheduledValues(c.currentTime);
+  musicBus.gain.setValueAtTime(0, c.currentTime); musicBus.gain.linearRampToValueAtTime(0.1, c.currentTime + 1.5);
+  // Ré menor – Si♭ – Dó – Lá menor (cada acorde 1 compasso), loop de 8 compassos
+  const chords = [[62, 65, 69, 72], [58, 62, 65, 69], [60, 64, 67, 70], [57, 60, 64, 67]];
+  const roots = [38, 34, 36, 33];
+  const bassPat = [0, -1, -1, 12, -1, -1, 0, -1, 0, -1, 7, -1, 12, -1, 10, -1];
+  const stabs = [2, 6, 10, 14, 15];
+  const tone = (t: number, m: number, wave: OscillatorType, g: number, dur: number, dest: AudioNode, glideFrom?: number) => {
+    const o = c.createOscillator(); o.type = wave;
+    if (glideFrom) { o.frequency.setValueAtTime(N(glideFrom), t); o.frequency.exponentialRampToValueAtTime(N(m), t + 0.04); } else o.frequency.value = N(m);
+    const gn = c.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + 0.005); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(gn).connect(dest); o.start(t); o.stop(t + dur + 0.02);
+  };
+  const kick = (t: number) => {
+    const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    const g = c.createGain(); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + 0.3);
+    duck.gain.setValueAtTime(0.25, t); duck.gain.linearRampToValueAtTime(1, t + 0.22);
+  };
+  const hit = (t: number, type: BiquadFilterType, f: number, g: number, dur: number) => {
+    const src = c.createBufferSource(); src.buffer = noise;
+    const bf = c.createBiquadFilter(); bf.type = type; bf.frequency.value = f;
+    const gn = c.createGain(); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bf).connect(gn).connect(bus); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.01);
+  };
+  let next = c.currentTime + 0.1, i = 0;
+  const tick = () => {
+    while (next < c.currentTime + 0.3) {
+      const st = i % 16, bar = Math.floor(i / 16), ch = bar % 4, section = Math.floor(bar / 8) % 4;
+      const t = next;
+      // varredura lenta do filtro ao longo de 8 compassos
+      if (st === 0) filt.frequency.linearRampToValueAtTime(500 + 2600 * (0.5 - 0.5 * Math.cos(((bar % 8) / 8) * Math.PI * 2)), t + s16 * 16);
+      if (st % 4 === 0 && section !== 0) kick(t);
+      if (st % 4 === 2) hit(t, 'highpass', 8000, 0.16, 0.05);
+      if (st % 2 === 1) hit(t, 'highpass', 10000, 0.05, 0.025);
+      if ((st === 4 || st === 12) && section !== 0) hit(t, 'bandpass', 1800, 0.35, 0.14);
+      const b = bassPat[st];
+      if (b >= 0 && section !== 0) tone(t, roots[ch] + b, 'square', 0.16, s16 * 1.6, bus, st === 3 ? roots[ch] : undefined);
+      if (stabs.includes(st)) chords[ch].forEach(m => tone(t, m, 'sawtooth', 0.05, s16 * 1.4, duck));
+      // arpejo de 8 bits nas seções 2 e 3
+      if (section >= 2) { const arp = [0, 1, 2, 3, 2, 1, 3, 2]; tone(t, chords[ch][arp[st % 8]] + 12, 'square', 0.045, s16 * 0.9, bus); }
+      // melodia simples na seção 3
+      if (section === 3 && [0, 3, 6, 10, 12].includes(st)) { const mel = [72, 74, 77, 76, 74]; tone(t, mel[[0, 3, 6, 10, 12].indexOf(st)] + (ch === 3 ? -3 : 0), 'triangle', 0.08, s16 * 2.5, bus); }
+      next += s16; i++;
+    }
+  };
+  tick();
+  musicTimer = window.setInterval(tick, 50);
+  houseBus = bus;
+}
+let houseBus: GainNode | null = null;
