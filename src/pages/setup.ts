@@ -28,9 +28,9 @@ export function setupPage(kind: GameKind): Page {
     summary.textContent = tcLabel(tc);
     body.replaceChildren(
       h('div', { class: 'card col' }, h('h3', null, 'Modo de jogo'), h('div', { class: 'chips' },
-        chip(mode === 'ai', '🤖 Contra o computador', () => (mode = 'ai')),
-        chip(mode === 'local', '👥 2 jogadores no mesmo aparelho', () => (mode = 'local')),
-        chip(mode === 'online', '🌐 Online', () => (mode = 'online'))),
+        chip(mode === 'ai', 'Contra o computador', () => (mode = 'ai')),
+        chip(mode === 'local', '2 jogadores no mesmo aparelho', () => (mode = 'local')),
+        chip(mode === 'online', 'Online', () => (mode = 'online'))),
         mode === 'online' && !online ? h('p', { class: 'muted small' }, 'O jogo online ainda não foi configurado neste site.') : null,
         mode === 'ai' ? h('div', { class: 'col' }, h('b', null, 'Dificuldade'), h('div', { class: 'chips' },
           ...['Iniciante', 'Fácil', 'Médio', 'Difícil'].map((n, i) => chip(level === i, n, () => (level = i))))) : null,

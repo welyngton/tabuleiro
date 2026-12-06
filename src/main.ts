@@ -9,6 +9,7 @@ import { lobbyPage, onlineMatchPage } from './pages/online';
 import { lessonPage } from './pages/lesson';
 import { rankingPage, profilePage } from './pages/ranking';
 import { online, track } from './lib/firebase';
+import { isMuted, setMuted, sfx } from './ui/sound';
 
 const app = document.getElementById('app')!;
 const nav = h('nav', { class: 'nav' });
@@ -16,7 +17,11 @@ const links: [string, string][] = [['/', 'Início'], ['/jogar/chess', 'Xadrez'],
 if (online) links.push(['/perfil', 'Perfil']);
 nav.append(...links.map(([p, l]) => h('a', { href: '#' + p, 'data-p': p }, l)));
 const main = h('main');
-app.append(h('header', { class: 'topbar' }, h('a', { class: 'brand', href: '#/' }, h('img', { src: '/favicon.svg', alt: '' }), 'Tabuleiro'), nav), main);
+const soundBtn = h('button', { class: 'btn ghost sm', title: 'Ligar/desligar sons' });
+const paintSound = () => { soundBtn.textContent = isMuted() ? 'Som: desligado' : 'Som: ligado'; };
+soundBtn.onclick = () => { setMuted(!isMuted()); paintSound(); sfx.move(); };
+paintSound();
+app.append(h('header', { class: 'topbar' }, h('a', { class: 'brand', href: '#/' }, h('img', { src: '/favicon.svg', alt: '' }), 'Tabuleiro'), nav, soundBtn), main);
 
 let current: Page | null = null;
 function route() {
@@ -25,6 +30,7 @@ function route() {
   const q = new URLSearchParams(qs || '');
   const p = path.split('/').filter(Boolean);
   current?.destroy?.();
+  document.querySelectorAll('.modal-bg, .celebrate').forEach(x => x.remove());
   let page: Page;
   const k = p[1] && isKind(p[1]) ? p[1] : null;
   if (p[0] === 'jogar' && k) page = setupPage(k);

@@ -19,7 +19,7 @@ export function rankingPage(kind: GameKind): Page {
       table.replaceChildren(rows.length ? h('table', null,
         h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Jogador'), h('th', { class: 'num' }, 'Rating'), h('th', { class: 'num' }, 'Partidas'), h('th', { class: 'num' }, 'V / E / D'), h('th', { class: 'num' }, '% vitórias'))),
         h('tbody', null, ...rows.map((r, i) => h('tr', { style: r.uid === uid ? { background: 'rgba(58,167,240,.12)' } : null },
-          h('td', null, i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)), h('td', { class: 'pname' }, r.name || 'Jogador'), h('td', { class: 'num pname' }, String(r.stats.rating)),
+          h('td', null, h('span', { class: 'rank r' + (i + 1) }, String(i + 1))), h('td', { class: 'pname' }, r.name || 'Jogador'), h('td', { class: 'num pname' }, String(r.stats.rating)),
           h('td', { class: 'num' }, String(r.stats.games)), h('td', { class: 'num' }, `${r.stats.wins} / ${r.stats.draws} / ${r.stats.losses}`), h('td', { class: 'num' }, `${pct(r.stats.wins, r.stats.games)}%`)))))
         : h('div', { class: 'empty' }, 'Ninguém no ranking ainda. Jogue uma partida online para estrear!'));
       if (!g) { stats.replaceChildren(h('div', { class: 'empty' }, 'Sem partidas online registradas ainda.')); return; }

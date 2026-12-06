@@ -8,6 +8,8 @@ import { askPromotion } from '../game/screen';
 import { doneLessons } from './info';
 import { go, type Page } from './types';
 import { track } from '../lib/firebase';
+import { sfx, moveSound } from '../ui/sound';
+import { celebrate } from '../ui/celebrate';
 
 export function lessonPage(kind: GameKind, id: string): Page {
   const list = LESSONS[kind];
@@ -48,6 +50,7 @@ export function lessonPage(kind: GameKind, id: string): Page {
   }
   function success() {
     locked = true;
+    sfx.success();
     paint(true);
     const s = step();
     const lastStep = stepI === lesson.steps.length - 1;
@@ -56,6 +59,7 @@ export function lessonPage(kind: GameKind, id: string): Page {
     if (lastStep) {
       const done = doneLessons(kind); if (!done.includes(lesson.id)) { done.push(lesson.id); localStorage.setItem('tab.lessons.' + kind, JSON.stringify(done)); }
       track('lesson_complete', { game: kind, lesson: lesson.id });
+      setTimeout(() => celebrate('Lição concluída!', `Você aprendeu: ${lesson.title}.`, 'win', list[idx + 1] ? [{ label: 'Próxima lição', cls: 'ok', fn: () => go(`/aprender/${kind}/${list[idx + 1].id}`) }] : [{ label: 'Hora de jogar!', cls: 'ok', fn: () => go(`/jogar/${kind}`) }]), 500);
       const next = list[idx + 1];
       buttons.replaceChildren(next ? h('button', { class: 'btn ok', onclick: () => go(`/aprender/${kind}/${next.id}`) }, `Próxima: ${next.title}`) : h('button', { class: 'btn ok', onclick: () => go(`/jogar/${kind}`) }, 'Hora de jogar!'),
         h('button', { class: 'btn ghost', onclick: () => go('/aprender/' + kind) }, 'Lições'));
@@ -63,6 +67,7 @@ export function lessonPage(kind: GameKind, id: string): Page {
   }
   function fail(msg: string) {
     locked = true; paint(true);
+    setTimeout(() => sfx.error(), 150);
     say(msg, 'think');
     setTimeout(() => { if (!destroyed) load(); }, 1600);
   }
@@ -79,7 +84,9 @@ export function lessonPage(kind: GameKind, id: string): Page {
     switch (g.type) {
       case 'stars': {
         const visited = info.path ?? [info.from, info.to];
+        const before = stars.length;
         stars = stars.filter(x => !visited.includes(x) || x === info.from);
+        if (stars.length < before && stars.length) sfx.star(); else if (stars.length) moveSound(info, false);
         if (!stars.length) return success();
         e.setTurn(mover); paint(true); return;
       }

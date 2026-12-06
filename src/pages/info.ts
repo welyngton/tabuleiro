@@ -30,10 +30,10 @@ export function homePage(): Page {
       game('checkers', 'K', 'Regra brasileira: dama voadora, captura obrigatória e lei da maioria.'),
       h('div', { class: 'card col', style: { opacity: .7 } }, h('h3', null, 'Mais jogos em breve'), h('p', { class: 'muted', style: { margin: 0 } }, 'A plataforma foi feita para receber novos jogos de tabuleiro.'))),
     h('div', { class: 'grid', style: { marginTop: '16px' } },
-      h('div', { class: 'card click', onclick: () => go('/ranking/chess') }, h('h3', null, '🏆 Ranking'), h('div', { class: 'muted small' }, 'Os melhores jogadores e estatísticas globais.')),
-      h('div', { class: 'card click', onclick: () => go('/regras/chess') }, h('h3', null, '📜 Regras'), h('div', { class: 'muted small' }, 'Catálogo completo das regras de cada jogo.')),
-      h('div', { class: 'card click', onclick: () => go('/glossario') }, h('h3', null, '📖 Glossário'), h('div', { class: 'muted small' }, 'Os termos que todo jogador precisa conhecer.')),
-      h('div', { class: 'card click', onclick: () => go('/aprender/chess') }, h('h3', null, '🎓 Aprender'), h('div', { class: 'muted small' }, 'Lições interativas com o Tito, o peãozinho.')))) };
+      h('div', { class: 'card click', onclick: () => go('/ranking/chess') }, h('h3', null, 'Ranking'), h('div', { class: 'muted small' }, 'Os melhores jogadores e estatísticas globais.')),
+      h('div', { class: 'card click', onclick: () => go('/regras/chess') }, h('h3', null, 'Regras'), h('div', { class: 'muted small' }, 'Catálogo completo das regras de cada jogo.')),
+      h('div', { class: 'card click', onclick: () => go('/glossario') }, h('h3', null, 'Glossário'), h('div', { class: 'muted small' }, 'Os termos que todo jogador precisa conhecer.')),
+      h('div', { class: 'card click', onclick: () => go('/aprender/chess') }, h('h3', null, 'Aprender'), h('div', { class: 'muted small' }, 'Lições interativas com o Tito, o peãozinho.')))) };
 }
 
 export function glossaryPage(): Page {
