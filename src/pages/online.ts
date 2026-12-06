@@ -8,6 +8,9 @@ import { go, type Page } from './types';
 import { currentUser, nickname, online, serverNow, serverOffset, setNickname } from '../lib/firebase';
 import * as net from '../game/online';
 import type { GameDoc } from '../game/online';
+import { moveSound } from '../ui/sound';
+import { celebrate } from '../ui/celebrate';
+import { showExport, type ExportMeta } from '../game/export';
 
 export function notConfigured(): Page {
   return { el: h('div', { class: 'page' }, h('div', { class: 'card empty' }, 'O modo online ainda não foi configurado neste site. Você pode jogar contra o computador ou com um amigo no mesmo aparelho.')) };
@@ -57,8 +60,8 @@ export function lobbyPage(kind: GameKind, q: URLSearchParams): Page {
       h('h1', null, `${GAME_NAMES[kind]} online`),
       h('p', { class: 'muted' }, 'Tempo: ', h('b', null, tcLabel(tc)), ' · ', h('a', { href: `#/jogar/${kind}` }, 'alterar')),
       h('div', { class: 'grid', style: { gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' } },
-        h('div', { class: 'card col' }, h('h3', null, '🔑 Sala por nome'), h('p', { class: 'muted small', style: { margin: 0 } }, 'Combine um nome com seu amigo. Quem entrar primeiro cria a sala; o segundo entra direto.'), room, roomBtn),
-        h('div', { class: 'card col' }, h('h3', null, '⏳ Lista de espera'), h('p', { class: 'muted small', style: { margin: 0 } }, 'Apareça na lista pública para qualquer pessoa desafiar você, ou escolha alguém abaixo.'), waitBtn)),
+        h('div', { class: 'card col' }, h('h3', null, 'Sala por nome'), h('p', { class: 'muted small', style: { margin: 0 } }, 'Combine um nome com seu amigo. Quem entrar primeiro cria a sala; o segundo entra direto.'), room, roomBtn),
+        h('div', { class: 'card col' }, h('h3', null, 'Lista de espera'), h('p', { class: 'muted small', style: { margin: 0 } }, 'Apareça na lista pública para qualquer pessoa desafiar você, ou escolha alguém abaixo.'), waitBtn)),
       h('h3', { style: { marginTop: '24px' } }, 'Jogadores aguardando'), list),
     destroy: () => unsub(),
   };
@@ -85,6 +88,10 @@ export function onlineMatchPage(id: string): Page {
     if (v[t] <= -800 && !claimed) { claimed = true; net.claimTimeout(id).catch(() => (claimed = false)); }
   }, 100);
 
+  const meta = (doc: GameDoc): ExportMeta => ({
+    white: doc.players.w?.name ?? 'Brancas', black: doc.players.b?.name ?? 'Pretas', result: doc.result,
+    event: `Partida online${doc.roomName ? ' · sala ' + doc.roomName : ''}`, timeControl: tcLabel(doc.tc), date: doc.createdAt?.toDate?.(),
+  });
   function build(doc: GameDoc) {
     myColor = doc.players.w?.uid === uid ? 'w' : doc.players.b?.uid === uid ? 'b' : null;
     e = makeEngine(doc.game); seen = 0;
@@ -99,6 +106,7 @@ export function onlineMatchPage(id: string): Page {
       if (!info) return;
       // otimista
       lastInfo = e.applyNotation(info.notation); seen++;
+      if (lastInfo) moveSound(lastInfo, !!e.checkSquare());
       scr!.render(e, { last: lastInfo, interactive: [], anim: false });
       try { await net.submitMove(id, info.notation); } catch (err: any) { toast(err.message || 'Falha ao enviar lance'); rebuildEngine(g); }
     };
@@ -112,6 +120,8 @@ export function onlineMatchPage(id: string): Page {
   }
   function update(doc: GameDoc) {
     const needBuild = !scr || (g?.status === 'waiting' && doc.status === 'active');
+    const first = !g;
+    const justFinished = !!g && g.status !== 'finished' && doc.status === 'finished';
     g = doc;
     if (needBuild) { build(doc); rebuildEngine(doc); }
     const s = scr!;
@@ -123,10 +133,12 @@ export function onlineMatchPage(id: string): Page {
     if (doc.moves.length > seen) {
       for (const m of doc.moves.slice(seen)) lastInfo = e.applyNotation(m);
       anim = doc.moves.length - seen === 1; seen = doc.moves.length;
+      if (anim && lastInfo && !first) moveSound(lastInfo, !!e.checkSquare());
     } else if (doc.moves.length < seen) rebuildEngine(doc);
     s.render(e, { last: lastInfo, interactive: doc.status === 'active' && myColor ? [myColor] : [], anim });
     s.setClocks(doc.clocks, null, doc.tc.base > 0);
     s.actions.replaceChildren(); s.extra.replaceChildren();
+    if (doc.moves.length) s.extra.append(h('div', null, h('button', { class: 'btn ghost sm', onclick: () => showExport(e, meta(doc)) }, 'Exportar lances')));
     s.extra.append(h('div', { class: 'small muted' }, `Tempo: ${tcLabel(doc.tc)}`), ...(doc.roomName ? [h('div', { class: 'small muted' }, `Sala: ${doc.roomName}`)] : []));
     if (doc.status === 'waiting') {
       const link = `${location.origin}${location.pathname}#/online/partida/${id}`;
@@ -155,6 +167,14 @@ export function onlineMatchPage(id: string): Page {
       s.setBanner(resultText(doc.game, doc.result.winner, doc.result.reason) + (typeof d === 'number' ? ` Rating ${d >= 0 ? '+' : ''}${d}.` : ''), 'ok');
       s.actions.append(h('button', { class: 'btn ok sm', onclick: () => go(`/online/${doc.game}?base=${doc.tc.base}&inc=${doc.tc.inc}&cap=${doc.tc.cap}`) }, 'Jogar de novo'), h('button', { class: 'btn ghost sm', onclick: () => go('/ranking/' + doc.game) }, 'Ranking'));
       if (myColor && !doc.rated?.[uid]) net.applyRating(doc).catch(err => console.warn(err));
+      if (justFinished) {
+        const r = doc.result, again = [{ label: 'Jogar de novo', cls: 'ok', fn: () => go(`/online/${doc.game}?base=${doc.tc.base}&inc=${doc.tc.inc}&cap=${doc.tc.cap}`) }, { label: 'Exportar lances', fn: () => showExport(e, meta(doc)) }];
+        const names = { w: doc.players.w?.name ?? 'Brancas', b: doc.players.b?.name ?? 'Pretas' };
+        if (!r.winner) celebrate('Empate!', `Por ${r.reason}.`, 'draw', again);
+        else if (!myColor) celebrate(`${names[r.winner]} venceu!`, `Vitória por ${r.reason}.`, 'win', again);
+        else if (r.winner === myColor) celebrate('Você venceu!', `Vitória por ${r.reason}.`, 'win', again);
+        else celebrate(`${names[r.winner]} venceu`, `Derrota por ${r.reason}.`, 'lose', again);
+      }
     }
   }
   (async () => {

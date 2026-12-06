@@ -7,6 +7,9 @@ import { afterMove, tcLabel } from '../game/timecontrol';
 import { tcFromQuery } from './setup';
 import { go, type Page } from './types';
 import { track } from '../lib/firebase';
+import { moveSound } from '../ui/sound';
+import { celebrate } from '../ui/celebrate';
+import { showExport } from '../game/export';
 
 const LEVELS = ['Iniciante', 'Fácil', 'Médio', 'Difícil'];
 export function localMatchPage(kind: GameKind, q: URLSearchParams): Page {
@@ -36,7 +39,14 @@ export function localMatchPage(kind: GameKind, q: URLSearchParams): Page {
 
   function finish(winner: Color | null, reason: string) {
     over = true;
+    result = { winner, reason };
     scr.setBanner(resultText(kind, winner, reason), 'ok');
+    const names = { w: 'Brancas', b: 'Pretas' };
+    if (mode === 'ai') {
+      if (!winner) celebrate('Empate!', `Por ${reason}.`, 'draw', again);
+      else if (winner === me) celebrate('Você venceu!', `Vitória por ${reason}.`, 'win', again);
+      else celebrate('O computador venceu', `Derrota por ${reason}. Tente de novo!`, 'lose', again);
+    } else celebrate(winner ? `${names[winner]} vencem!` : 'Empate!', winner ? `Vitória por ${reason}.` : `Por ${reason}.`, winner ? 'win' : 'draw', again);
     track('game_end', { game: kind, mode, reason, winner: winner ?? 'draw' });
     refresh(false);
   }
@@ -49,6 +59,7 @@ export function localMatchPage(kind: GameKind, q: URLSearchParams): Page {
     if (timed && info.captures.length && tc.cap && kind === 'chess') toast(`+${tc.cap}s pela captura!`, 1200);
     turnStart = Date.now();
     last = info;
+    moveSound(info, !!e.checkSquare());
     const st = e.status();
     if (st.over) finish(st.winner, st.reason!);
     else refresh(anim);
@@ -77,9 +88,17 @@ export function localMatchPage(kind: GameKind, q: URLSearchParams): Page {
   scr.actions.append(
     h('button', { class: 'btn danger sm', onclick: () => { if (!over && confirmBox('Desistir da partida?')) finish(mode === 'ai' ? other(me) : other(e.turn()), 'desistência'); } }, 'Desistir'),
     h('button', { class: 'btn ghost sm', onclick: () => location.reload() }, 'Nova partida'),
+    h('button', { class: 'btn ghost sm', onclick: () => showExport(e, exportMeta()) }, 'Exportar lances'),
     h('button', { class: 'btn ghost sm', onclick: () => go(`/jogar/${kind}`) }, 'Configurar'));
   scr.extra.append(h('div', { class: 'small muted' }, `Tempo: ${tcLabel(tc)}`));
   let destroyed = false;
+  let result: { winner: Color | null; reason: string } | null = null;
+  const again = [{ label: 'Jogar de novo', cls: 'ok', fn: () => location.reload() }, { label: 'Exportar lances', fn: () => showExport(e, exportMeta()) }];
+  const exportMeta = () => ({
+    white: mode === 'ai' ? (me === 'w' ? 'Você' : `Computador (${LEVELS[level]})`) : 'Brancas',
+    black: mode === 'ai' ? (me === 'b' ? 'Você' : `Computador (${LEVELS[level]})`) : 'Pretas',
+    result, event: `Partida ${mode === 'ai' ? 'contra o computador' : 'local'}`, timeControl: tcLabel(tc),
+  });
   refresh(false);
   track('game_start', { game: kind, mode });
   if (mode === 'ai' && me === 'b') aiMove();

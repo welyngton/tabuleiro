@@ -33,7 +33,7 @@ export class GameScreen {
       ...Object.entries(THEMES).map(([k, t]) => h('option', { value: k, selected: localStorage.getItem('tab.theme') === k }, t.name)));
     this.root = h('div', { class: 'page' },
       h('div', { class: 'row', style: { marginBottom: '10px' } }, h('h2', { style: { margin: 0 } }, title), h('div', { class: 'spacer' }),
-        h('button', { class: 'btn ghost sm', onclick: () => this.flip(), title: 'Virar tabuleiro' }, '⇅ Virar'), themeSel),
+        h('button', { class: 'btn ghost sm', onclick: () => this.flip(), title: 'Virar tabuleiro' }, 'Virar'), themeSel),
       h('div', { class: 'game' },
         h('div', { class: 'boardwrap' }, top.el, boardEl, bottom.el),
         h('div', { class: 'side' }, this.banner, h('div', { class: 'card' }, h('h3', null, 'Lances'), this.movesEl), this.actions, this.extra)));
