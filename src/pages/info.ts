@@ -6,7 +6,9 @@ import { GAME_NAMES } from '../game/factory';
 import { pieceSVG, svgDataUri, mascotSVG } from '../art/pieces';
 import { LESSONS } from '../content/lessons';
 import { go, type Page } from './types';
-import { online } from '../lib/firebase';
+import { online, watchUser, googleLogin, GOOGLE_G } from '../lib/firebase';
+import { ACHIEVEMENTS, unlocked, syncAchievements, medal } from '../game/achievements';
+import { toast } from '../ui/dom';
 
 const img = (t: string, c: 'w' | 'b', size = 96) => h('img', { src: svgDataUri(pieceSVG(t, c, size)), alt: '' });
 
@@ -20,7 +22,24 @@ export function homePage(): Page {
     h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go(`/jogar/${k}`) }, 'Jogar'),
       online ? h('button', { class: 'btn', onclick: () => go(`/online/${k}`) }, 'Online') : null,
       h('button', { class: 'btn ghost', onclick: () => go(`/aprender/${k}`) }, 'Aprender')));
-  return { el: h('div', { class: 'page' },
+  const cta = h('div');
+  let unsub = () => {};
+  if (online) unsub = watchUser(u => {
+    const got = Object.keys(unlocked()).length;
+    if (!u || u.isAnonymous) {
+      const btn = h('button', { class: 'btn google', html: GOOGLE_G + '<span>Entrar com Google</span>' });
+      btn.onclick = async () => { btn.disabled = true; try { await googleLogin(); await syncAchievements(); toast('Pronto! Seu progresso agora fica salvo na sua conta.'); } catch (e: any) { if (e?.code !== 'auth/popup-closed-by-user') toast('Não foi possível entrar: ' + (e?.message ?? e)); } finally { btn.disabled = false; } };
+      cta.replaceChildren(h('div', { class: 'cta' },
+        h('div', { style: { flex: 1, minWidth: '260px' } }, h('h2', null, 'Salve seu progresso'), h('p', null, 'Entre com sua conta Google para guardar seu rating, estatísticas e conquistas e continuar de qualquer aparelho.')),
+        btn));
+    } else {
+      cta.replaceChildren(h('div', { class: 'cta' },
+        h('div', { style: { flex: 1, minWidth: '260px' } }, h('h2', null, `Olá, ${(u.displayName || 'jogador').split(' ')[0]}!`), h('p', null, `Você já tem ${got} de ${ACHIEVEMENTS.length} conquistas. Seu progresso está salvo na sua conta.`)),
+        h('button', { class: 'btn', onclick: () => go('/conquistas') }, 'Ver conquistas')));
+    }
+  });
+  return { destroy: () => unsub(), el: h('div', { class: 'page' },
+    cta,
     h('div', { class: 'hero' }, h('div', null,
       h('h1', null, 'Jogos de tabuleiro para jogar, aprender e competir.'),
       h('p', { class: 'muted', style: { fontSize: '18px' } }, 'Desafie amigos por nome de sala, encontre adversários na lista de espera, suba no ranking global e aprenda do zero com lições interativas.'),
@@ -33,7 +52,28 @@ export function homePage(): Page {
       h('div', { class: 'card click', onclick: () => go('/ranking/chess') }, h('h3', null, 'Ranking'), h('div', { class: 'muted small' }, 'Os melhores jogadores e estatísticas globais.')),
       h('div', { class: 'card click', onclick: () => go('/regras/chess') }, h('h3', null, 'Regras'), h('div', { class: 'muted small' }, 'Catálogo completo das regras de cada jogo.')),
       h('div', { class: 'card click', onclick: () => go('/glossario') }, h('h3', null, 'Glossário'), h('div', { class: 'muted small' }, 'Os termos que todo jogador precisa conhecer.')),
-      h('div', { class: 'card click', onclick: () => go('/aprender/chess') }, h('h3', null, 'Aprender'), h('div', { class: 'muted small' }, 'Lições interativas com o Tito, o peãozinho.')))) };
+      h('div', { class: 'card click', onclick: () => go('/aprender/chess') }, h('h3', null, 'Aprender'), h('div', { class: 'muted small' }, 'Lições interativas com o Tito, o peãozinho.')),
+      h('div', { class: 'card click', onclick: () => go('/conquistas') }, h('h3', null, 'Conquistas'), h('div', { class: 'muted small' }, `${ACHIEVEMENTS.length} medalhas para colecionar no xadrez e nas damas.`)))) };
+}
+
+export function achievementsPage(kind: GameKind): Page {
+  const list = h('div', { class: 'ach-grid' });
+  const head = h('div');
+  const paint = () => {
+    const got = unlocked();
+    const mine = ACHIEVEMENTS.filter(a => a.game === kind);
+    const n = mine.filter(a => got[a.id]).length;
+    head.replaceChildren(h('div', { class: 'row', style: { marginBottom: '8px' } }, h('b', null, `${n} de ${mine.length} desbloqueadas`)),
+      h('div', { class: 'progress', style: { marginBottom: '18px' } }, h('div', { style: { width: `${(n / mine.length) * 100}%`, background: 'var(--warn)' } })));
+    list.replaceChildren(...mine.map(a => h('div', { class: 'card ach' + (got[a.id] ? '' : ' off') }, medal(a, !!got[a.id]),
+      h('div', null, h('div', { class: 'pname' }, a.title), h('div', { class: 'small muted' }, a.desc),
+        got[a.id] ? h('div', { class: 'small', style: { color: 'var(--warn)', fontWeight: 800, marginTop: '4px' } }, 'Desbloqueada em ' + new Date(got[a.id]).toLocaleDateString('pt-BR')) : null))));
+  };
+  paint();
+  syncAchievements().then(paint);
+  return { el: h('div', { class: 'page', style: { maxWidth: '900px' } },
+    h('div', { class: 'tabs' }, ...(['chess', 'checkers'] as const).map(k => h('button', { class: 'chip' + (k === kind ? ' on' : ''), onclick: () => go('/conquistas/' + k) }, GAME_NAMES[k]))),
+    h('h1', null, `Conquistas · ${GAME_NAMES[kind]}`), head, list) };
 }
 
 export function glossaryPage(): Page {

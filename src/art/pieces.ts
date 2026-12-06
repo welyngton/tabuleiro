@@ -46,6 +46,9 @@ function defs(pal: Palette) {
   <linearGradient id="shade" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="92">
     <stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/>
   </linearGradient>
+  <radialGradient id="sphere" cx=".34" cy=".3" r=".78">
+    <stop offset="0" stop-color="${pal.hi}"/><stop offset=".5" stop-color="${pal.mid}"/><stop offset="1" stop-color="${pal.lo}"/>
+  </radialGradient>
   <radialGradient id="top" cx=".36" cy=".3" r=".8">
     <stop offset="0" stop-color="${pal.hi}"/><stop offset=".55" stop-color="${pal.mid}"/><stop offset="1" stop-color="${pal.lo}"/>
   </radialGradient>
@@ -60,41 +63,78 @@ function defs(pal: Palette) {
 </defs>`;
 }
 
+// partes arredondadas recebem sombreado esférico; colares recebem oclusão logo abaixo
+const ROUND: Record<string, string> = {
+  p: `<circle cx="50" cy="27" r="13.5"/>`,
+  b: `<path d="M50 15 C61.5 22 66.5 32 62.5 42 C60.5 47.5 55.5 50.5 50 50.5 C44.5 50.5 39.5 47.5 37.5 42 C33.5 32 38.5 22 50 15 Z"/><circle cx="50" cy="12" r="5.5"/>`,
+  q: `<circle cx="23.5" cy="22.5" r="5"/><circle cx="42" cy="13.5" r="5"/><circle cx="58" cy="13.5" r="5"/><circle cx="76.5" cy="22.5" r="5"/><circle cx="50" cy="24" r="4.5"/>`,
+  k: `<path d="M30 49 C25 37 33 30 41.5 30.5 C45.5 30.8 48 32.5 50 35 C52 32.5 54.5 30.8 58.5 30.5 C67 30 75 37 70 49 Z"/>`,
+  n: ``,
+  r: ``,
+};
+const COLLAR: Record<string, string> = {
+  p: `<ellipse cx="50" cy="44" rx="14" ry="5"/>`,
+  b: `<ellipse cx="50" cy="51" rx="14.5" ry="4.8"/>`,
+  q: `<ellipse cx="50" cy="48" rx="16" ry="5"/>`,
+  k: `<ellipse cx="50" cy="49.5" rx="16" ry="5"/>`,
+  r: `<path d="M30 21 Q30 17 34 17 L38 17 Q41 17 41 21 L41 25 L45.5 25 L45.5 21 Q45.5 17 49 17 L51 17 Q54.5 17 54.5 21 L54.5 25 L59 25 L59 21 Q59 17 62 17 L66 17 Q70 17 70 21 L70 37 Q70 45 62 45 L38 45 Q30 45 30 37 Z"/>`,
+  n: ``,
+};
+const AO: Record<string, [number, number, number, number]> = { p: [50, 50, 10, 4], b: [50, 57, 10, 4], q: [50, 54, 11, 4], k: [50, 55.5, 11, 4], r: [50, 50, 13, 4.5], n: [50, 62, 0, 0] };
+// faces de cima iluminadas (topo das ameias, coroa)
+const TOPLIGHT: Record<string, string> = {
+  r: `<rect x="31.5" y="18.2" width="8" height="2.6" rx="1.3"/><rect x="47" y="18.2" width="6" height="2.6" rx="1.3"/><rect x="60.5" y="18.2" width="8" height="2.6" rx="1.3"/>`,
+  q: `<path d="M33 44 C33 40 31 34 29 30" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+  k: `<rect x="47.3" y="7.4" width="2.4" height="5" rx="1.2"/><rect x="41.4" y="14.4" width="5" height="2.4" rx="1.2"/>`,
+};
+
 function chessSVG(type: string, pal: Palette, size: number) {
   const s = SHAPES[type];
+  const [ax, ay, arx, ary] = AO[type];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${defs(pal)}
-  <ellipse cx="54" cy="90" rx="30" ry="6.5" fill="#000" opacity=".38" filter="url(#blur)"/>
+  <ellipse cx="53" cy="90" rx="30" ry="6" fill="#000" opacity=".4" filter="url(#blur)"/>
+  <g fill="${pal.outline}" stroke="${pal.outline}" stroke-width="5" stroke-linejoin="round" transform="translate(0 2.5)">${s}</g>
   <g fill="${pal.outline}" stroke="${pal.outline}" stroke-width="5" stroke-linejoin="round">${s}</g>
   <g fill="url(#body)">${s}</g>
-  <g fill="url(#shade)">${s}</g>
+  <ellipse cx="${ax}" cy="${ay}" rx="${arx}" ry="${ary}" fill="#000" opacity=".22" filter="url(#soft)"/>
+  <g fill="url(#body)">${COLLAR[type] ?? ''}</g>
+  <g fill="url(#sphere)">${ROUND[type] ?? ''}</g>
   <g fill="none" stroke="${pal.groove}" stroke-width="1.6" stroke-linecap="round" opacity=".85">${DETAILS[type] ?? ''}</g>
   <g fill="${pal.outline}">${EYES[type] ?? ''}</g>
-  <g fill="${pal.gloss}" stroke="${pal.gloss}" opacity=".75" filter="url(#soft)">${GLOSS[type] ?? ''}</g>
+  <g fill="${pal.gloss}" stroke="${pal.gloss}" opacity=".55">${TOPLIGHT[type] ?? ''}</g>
+  <g fill="${pal.gloss}" stroke="${pal.gloss}" opacity=".7">${GLOSS[type] ?? ''}</g>
 </svg>`;
 }
 
-/** pedra de damas deitada no tabuleiro, vista de cima com leve perspectiva */
-function checkerSVG(king: boolean, pal: Palette, size: number) {
-  const crown = king ? `<g transform="translate(0 -1)"><path d="M36 55 L33 38 L42.5 46 L50 34 L57.5 46 L67 38 L64 55 Z" fill="${pal.outline}" opacity=".35" transform="translate(1.5 2)" filter="url(#soft)"/><path d="M36 55 L33 38 L42.5 46 L50 34 L57.5 46 L67 38 L64 55 Z" fill="#FFC93C" stroke="#B9850A" stroke-width="1.8" stroke-linejoin="round"/><circle cx="33" cy="37" r="2.6" fill="#FFC93C" stroke="#B9850A" stroke-width="1.2"/><circle cx="50" cy="33" r="2.6" fill="#FFC93C" stroke="#B9850A" stroke-width="1.2"/><circle cx="67" cy="37" r="2.6" fill="#FFC93C" stroke="#B9850A" stroke-width="1.2"/><path d="M38 51 H62" stroke="#FFE6A0" stroke-width="2" stroke-linecap="round"/></g>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${defs(pal)}
-  <ellipse cx="53.5" cy="56" rx="40" ry="33" fill="#000" opacity=".4" filter="url(#blur)"/>
-  <ellipse cx="50" cy="53" rx="39" ry="32" fill="${pal.outline}"/>
-  <ellipse cx="50" cy="52.5" rx="37.5" ry="30.5" fill="url(#side)"/>
-  <ellipse cx="50" cy="46" rx="39" ry="32" fill="${pal.outline}"/>
-  <ellipse cx="50" cy="46" rx="37.5" ry="30.5" fill="url(#top)"/>
-  <ellipse cx="50" cy="46" rx="29" ry="23.5" fill="none" stroke="${pal.groove}" stroke-width="2.4"/>
-  <ellipse cx="50" cy="46" rx="29" ry="23.5" fill="none" stroke="${pal.hi}" stroke-width="1" opacity=".6" transform="translate(.8 1.2)"/>
-  <ellipse cx="52" cy="49" rx="23" ry="18.5" fill="#000" opacity=".28" filter="url(#soft)"/>
-  <ellipse cx="50" cy="46" rx="23" ry="18.5" fill="url(#dome)"/>
-  <ellipse cx="41" cy="38" rx="8" ry="4.5" transform="rotate(-25 41 38)" fill="${pal.gloss}" opacity=".8" filter="url(#soft)"/>
-  <path d="M22 36 C26 27 34 21 44 19" stroke="${pal.gloss}" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".7" filter="url(#soft)"/>
+/** pedra de damas: visual flat anterior + centro elevado + sombra de peça deitada */
+function checkerSVG(king: boolean, color: 'w' | 'b', size: number) {
+  const o = OLD[color];
+  const disc = (cy: number, rx = 38, ry = 32) => `<ellipse cx="50" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
+  const crown = king ? `<path d="M35 55 L32 37 L41.5 45 L50 31 L58.5 45 L68 37 L65 55 Z" fill="${o.detail}" transform="translate(0 -6)"/><path d="M36 54 L34 39.5 L42 46 L50 34 L58 46 L66 39.5 L64 54 Z" fill="${o.top}" opacity=".25" transform="translate(0 -6)"/>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">
+  <ellipse cx="54" cy="58" rx="39" ry="33" fill="#000" opacity=".3"/>
+  <g fill="${o.outline}" stroke="${o.outline}" stroke-width="5">${disc(52)}${disc(43)}</g>
+  <g fill="${o.side}">${disc(52)}</g>
+  <g fill="${o.side}">${disc(47.5)}</g>
+  <g fill="${o.top}">${disc(43)}</g>
+  <ellipse cx="50" cy="43" rx="26" ry="21.5" fill="none" stroke="${o.detail}" stroke-width="4"/>
+  <ellipse cx="51" cy="47" rx="22.5" ry="18" fill="${o.outline}" opacity=".35"/>
+  <ellipse cx="50" cy="46" rx="22" ry="17.5" fill="${o.side}"/>
+  <ellipse cx="50" cy="42" rx="22" ry="17.5" fill="${o.top}"/>
+  <ellipse cx="50" cy="42" rx="22" ry="17.5" fill="${o.dome}" opacity=".55"/>
+  <ellipse cx="34" cy="29" rx="7" ry="4" transform="rotate(-30 34 29)" fill="${o.gloss}" opacity=".85"/>
+  <ellipse cx="42" cy="35" rx="6" ry="3" transform="rotate(-20 42 35)" fill="${o.gloss}" opacity=".75"/>
   ${crown}
 </svg>`;
 }
+const OLD: Record<'w' | 'b', { top: string; side: string; detail: string; gloss: string; outline: string; dome: string }> = {
+  w: { top: '#F7FBFD', side: '#AFC3CF', detail: '#7F96A4', gloss: '#FFFFFF', outline: '#5E7482', dome: '#FFFFFF' },
+  b: { top: '#55697A', side: '#2E3C48', detail: '#22303A', gloss: '#8CA3B4', outline: '#1A242C', dome: '#62788A' },
+};
 
 export function pieceSVG(type: string, color: 'w' | 'b', size = 128): string {
   const pal = PALETTES[color];
-  if (type === 'm' || type === 'K') return checkerSVG(type === 'K', pal, size);
+  if (type === 'm' || type === 'K') return checkerSVG(type === 'K', color, size);
   return chessSVG(type, pal, size);
 }
 export const svgDataUri = (svg: string) => 'data:image/svg+xml;base64,' + btoa(svg);

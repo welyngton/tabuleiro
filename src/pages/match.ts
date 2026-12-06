@@ -7,9 +7,10 @@ import { afterMove, tcLabel } from '../game/timecontrol';
 import { tcFromQuery } from './setup';
 import { go, type Page } from './types';
 import { track } from '../lib/firebase';
-import { moveSound } from '../ui/sound';
+import { moveSound, startMusic, stopMusic } from '../ui/sound';
 import { celebrate } from '../ui/celebrate';
 import { showExport } from '../game/export';
+import * as ach from '../game/achievements';
 
 const LEVELS = ['Iniciante', 'Fácil', 'Médio', 'Difícil'];
 export function localMatchPage(kind: GameKind, q: URLSearchParams): Page {
@@ -40,6 +41,7 @@ export function localMatchPage(kind: GameKind, q: URLSearchParams): Page {
   function finish(winner: Color | null, reason: string) {
     over = true;
     result = { winner, reason };
+    ach.onGameEnd(e, { mode, level, me: mode === 'ai' ? me : null, winner, reason, capBonus: kind === 'chess' && tc.cap > 0 && tc.base > 0 });
     scr.setBanner(resultText(kind, winner, reason), 'ok');
     const names = { w: 'Brancas', b: 'Pretas' };
     if (mode === 'ai') {
@@ -59,7 +61,8 @@ export function localMatchPage(kind: GameKind, q: URLSearchParams): Page {
     if (timed && info.captures.length && tc.cap && kind === 'chess') toast(`+${tc.cap}s pela captura!`, 1200);
     turnStart = Date.now();
     last = info;
-    moveSound(info, !!e.checkSquare());
+    moveSound(info, !!e.checkSquare(), anim ? 190 : 0);
+    ach.onMove(e, info, mode === 'local' || mover === me);
     const st = e.status();
     if (st.over) finish(st.winner, st.reason!);
     else refresh(anim);
@@ -102,6 +105,7 @@ export function localMatchPage(kind: GameKind, q: URLSearchParams): Page {
   refresh(false);
   track('game_start', { game: kind, mode });
   if (mode === 'ai' && me === 'b') aiMove();
-  return { el: scr.root, destroy: () => { destroyed = true; clearInterval(tick); scr.destroy(); } };
+  startMusic(kind);
+  return { el: scr.root, destroy: () => { destroyed = true; clearInterval(tick); stopMusic(); scr.destroy(); } };
 }
 export const confirmBox = (msg: string) => window.confirm(msg);

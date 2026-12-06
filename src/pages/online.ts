@@ -8,9 +8,10 @@ import { go, type Page } from './types';
 import { currentUser, nickname, online, serverNow, serverOffset, setNickname } from '../lib/firebase';
 import * as net from '../game/online';
 import type { GameDoc } from '../game/online';
-import { moveSound } from '../ui/sound';
+import { moveSound, startMusic, stopMusic } from '../ui/sound';
 import { celebrate } from '../ui/celebrate';
 import { showExport, type ExportMeta } from '../game/export';
+import * as ach from '../game/achievements';
 
 export function notConfigured(): Page {
   return { el: h('div', { class: 'page' }, h('div', { class: 'card empty' }, 'O modo online ainda não foi configurado neste site. Você pode jogar contra o computador ou com um amigo no mesmo aparelho.')) };
@@ -106,11 +107,12 @@ export function onlineMatchPage(id: string): Page {
       if (!info) return;
       // otimista
       lastInfo = e.applyNotation(info.notation); seen++;
-      if (lastInfo) moveSound(lastInfo, !!e.checkSquare());
+      if (lastInfo) { moveSound(lastInfo, !!e.checkSquare()); ach.onMove(e, lastInfo, true); }
       scr!.render(e, { last: lastInfo, interactive: [], anim: false });
       try { await net.submitMove(id, info.notation); } catch (err: any) { toast(err.message || 'Falha ao enviar lance'); rebuildEngine(g); }
     };
     holder.replaceChildren(scr.root);
+    startMusic(doc.game);
   }
   function rebuildEngine(doc: GameDoc) {
     e = makeEngine(doc.game); lastInfo = null;
@@ -133,7 +135,7 @@ export function onlineMatchPage(id: string): Page {
     if (doc.moves.length > seen) {
       for (const m of doc.moves.slice(seen)) lastInfo = e.applyNotation(m);
       anim = doc.moves.length - seen === 1; seen = doc.moves.length;
-      if (anim && lastInfo && !first) moveSound(lastInfo, !!e.checkSquare());
+      if (anim && lastInfo && !first) moveSound(lastInfo, !!e.checkSquare(), 190);
     } else if (doc.moves.length < seen) rebuildEngine(doc);
     s.render(e, { last: lastInfo, interactive: doc.status === 'active' && myColor ? [myColor] : [], anim });
     s.setClocks(doc.clocks, null, doc.tc.base > 0);
@@ -168,6 +170,7 @@ export function onlineMatchPage(id: string): Page {
       s.actions.append(h('button', { class: 'btn ok sm', onclick: () => go(`/online/${doc.game}?base=${doc.tc.base}&inc=${doc.tc.inc}&cap=${doc.tc.cap}`) }, 'Jogar de novo'), h('button', { class: 'btn ghost sm', onclick: () => go('/ranking/' + doc.game) }, 'Ranking'));
       if (myColor && !doc.rated?.[uid]) net.applyRating(doc).catch(err => console.warn(err));
       if (justFinished) {
+        ach.onGameEnd(e, { mode: 'online', me: myColor, winner: doc.result.winner, reason: doc.result.reason, capBonus: doc.game === 'chess' && doc.tc.cap > 0 && doc.tc.base > 0 });
         const r = doc.result, again = [{ label: 'Jogar de novo', cls: 'ok', fn: () => go(`/online/${doc.game}?base=${doc.tc.base}&inc=${doc.tc.inc}&cap=${doc.tc.cap}`) }, { label: 'Exportar lances', fn: () => showExport(e, meta(doc)) }];
         const names = { w: doc.players.w?.name ?? 'Brancas', b: doc.players.b?.name ?? 'Pretas' };
         if (!r.winner) celebrate('Empate!', `Por ${r.reason}.`, 'draw', again);
@@ -187,5 +190,5 @@ export function onlineMatchPage(id: string): Page {
       }, err => toast('Erro: ' + err.message));
     } catch (err: any) { holder.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'empty' }, 'Não foi possível conectar: ' + err.message))); }
   })();
-  return { el: holder, destroy: () => { unsub(); clearInterval(tick); scr?.destroy(); } };
+  return { el: holder, destroy: () => { unsub(); clearInterval(tick); stopMusic(); scr?.destroy(); } };
 }
