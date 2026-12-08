@@ -4,12 +4,13 @@ import {
 } from 'firebase/firestore';
 import { db, currentUser, nickname, serverNow, serverOffset, track } from '../lib/firebase';
 import type { Color, GameKind } from '../games/types';
-import { makeEngine } from './factory';
+import { makeEngine, type AnyKind } from './factory';
+import { isTKind } from '../tgames/types';
 import { afterMove, type TimeControl } from './timecontrol';
 
 export interface PlayerInfo { uid: string; name: string; rating: number }
 export interface GameDoc {
-  id: string; game: GameKind; status: 'waiting' | 'active' | 'finished';
+  id: string; game: AnyKind; seed?: number; status: 'waiting' | 'active' | 'finished';
   roomName: string | null; public: boolean; hostUid: string; hostColor: Color | 'random';
   players: { w: PlayerInfo | null; b: PlayerInfo | null }; playerUids: string[];
   tc: TimeControl; moves: string[]; clocks: { w: number; b: number };
@@ -21,20 +22,21 @@ export const DEFAULT_RATING = 1200;
 
 export const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
-async function me(kind: GameKind): Promise<PlayerInfo> {
+async function me(kind: AnyKind): Promise<PlayerInfo> {
   const u = await currentUser();
   const snap = await getDoc(doc(db, 'users', u.uid));
   const rating = snap.data()?.stats?.[kind]?.rating ?? DEFAULT_RATING;
   return { uid: u.uid, name: nickname() || u.displayName || 'Jogador', rating };
 }
 
-export async function createGame(kind: GameKind, tc: TimeControl, opts: { roomName?: string; public: boolean; color: Color | 'random' }) {
+export async function createGame(kind: AnyKind, tc: TimeControl, opts: { roomName?: string; public: boolean; color: Color | 'random' }) {
   const p = await me(kind);
   const ms = tc.base * 60000;
   const ref = await addDoc(collection(db, 'games'), {
     game: kind, status: 'waiting', roomName: opts.roomName ? slug(opts.roomName) : null, public: opts.public,
     hostUid: p.uid, hostColor: opts.color, players: { w: null, b: null, host: p }, playerUids: [p.uid],
     tc, moves: [], clocks: { w: ms, b: ms }, turnStartedAt: null, result: null, drawOffer: null, rated: {},
+    ...(isTKind(kind) ? { seed: Math.floor(Math.random() * 2 ** 31) } : {}),
     createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
   });
   track('online_create', { game: kind, public: opts.public });
@@ -42,7 +44,7 @@ export async function createGame(kind: GameKind, tc: TimeControl, opts: { roomNa
 }
 
 /** entra numa sala pelo nome: se já houver alguém esperando, entra; senão cria e aguarda */
-export async function joinByRoom(kind: GameKind, name: string, tc: TimeControl, color: Color | 'random') {
+export async function joinByRoom(kind: AnyKind, name: string, tc: TimeControl, color: Color | 'random') {
   const s = slug(name);
   if (!s) throw new Error('Nome de sala inválido');
   const u = await currentUser();
@@ -80,7 +82,7 @@ export async function joinGame(id: string) {
   track('online_join', { game: kind });
 }
 
-export function watchWaiting(kind: GameKind, cb: (games: GameDoc[]) => void, err: (e: Error) => void): Unsubscribe {
+export function watchWaiting(kind: AnyKind, cb: (games: GameDoc[]) => void, err: (e: Error) => void): Unsubscribe {
   // consulta de igualdade simples (sem índice composto); filtra e ordena no cliente
   const q = query(collection(db, 'games'), where('status', '==', 'waiting'), limit(200));
   return onSnapshot(q, s => {
@@ -96,8 +98,8 @@ export function watchGame(id: string, cb: (g: GameDoc | null) => void, err: (e: 
 }
 export async function cancelGame(id: string) { try { await deleteDoc(doc(db, 'games', id)); } catch { /* já começou */ } }
 
-const statsRef = (kind: GameKind) => doc(db, 'meta', `stats_${kind}`);
-function finishFields(g: GameDoc, winner: Color | null, reason: string, tx: any) {
+const statsRef = (kind: AnyKind) => doc(db, 'meta', `stats_${kind}`);
+export function finishFields(g: GameDoc, winner: Color | null, reason: string, tx: any) {
   tx.set(statsRef(g.game), {
     games: increment(1), moves: increment(g.moves.length),
     whiteWins: increment(winner === 'w' ? 1 : 0), blackWins: increment(winner === 'b' ? 1 : 0), draws: increment(winner ? 0 : 1),
@@ -113,7 +115,7 @@ export async function submitMove(id: string, notation: string) {
   await runTransaction(db, async tx => {
     const g = { id, ...(await tx.get(ref)).data() } as GameDoc;
     if (g.status !== 'active') throw new Error('A partida não está em andamento');
-    const e = makeEngine(g.game);
+    const e = makeEngine(g.game as GameKind);
     for (const m of g.moves) e.applyNotation(m);
     const color = e.turn();
     if (g.players[color]?.uid !== u.uid) throw new Error('Não é a sua vez');
@@ -187,16 +189,16 @@ export async function applyRating(g: GameDoc) {
   track('online_game_end', { game: g.game, reason: g.result.reason });
 }
 
-export async function ranking(kind: GameKind) {
+export async function ranking(kind: AnyKind) {
   const q = query(collection(db, 'users'), orderBy(`stats.${kind}.rating`, 'desc'), limit(50));
   return (await getDocs(q)).docs.map(d => ({ uid: d.id, name: d.data().name as string, stats: d.data().stats[kind] as Stats }));
 }
-export async function globalStats(kind: GameKind) { return (await getDoc(statsRef(kind))).data() || null; }
+export async function globalStats(kind: AnyKind) { return (await getDoc(statsRef(kind))).data() || null; }
 export async function myProfile() {
   const u = await currentUser();
   return (await getDoc(doc(db, 'users', u.uid))).data() || {};
 }
-export async function recentGames(kind?: GameKind) {
+export async function recentGames(kind?: AnyKind) {
   const u = await currentUser();
   const q = query(collection(db, 'games'), where('playerUids', 'array-contains', u.uid), limit(300));
   const docs = (await getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() }) as GameDoc)
