@@ -1,10 +1,12 @@
 import { h, toast } from '../ui/dom';
 import { GAME_NAMES } from '../game/factory';
 import { TableView } from '../tgames/TableView';
-import { RENDERERS } from '../tgames/renderers';
+import { rendererFor } from '../tgames/renderers';
+import { Go } from '../tgames/go';
+import { inCheck } from '../tgames/xiangqi';
 import { ENGINES, LEVELS, moveSfx } from '../tgames/meta';
 import { LUDO_HEX } from '../tgames/art';
-import type { TKind, TMove, TResult } from '../tgames/types';
+import { AFRICAN, type AfKind, type TKind, type TMove, type TResult } from '../tgames/types';
 import { go, type Page } from './types';
 import { startMusic, stopMusic, sfx } from '../ui/sound';
 import { celebrate } from '../ui/celebrate';
@@ -17,13 +19,15 @@ export const SEAT_COLORS: Record<TKind, (seat: number, s: any) => string> = {
   ludo: (i, s) => LUDO_HEX[s.seats[i]].top,
   backgammon: i => (i ? '#3c4f5c' : '#f7fbfd'), morris: i => (i ? '#3c4f5c' : '#f7fbfd'),
   domino: i => (i ? '#ff9f1c' : '#3db8f5'), peg: () => '#ff9f1c',
+  tictactoe: i => (i ? '#ff9600' : '#1cb0f6'), xiangqi: i => (i ? '#23313a' : '#c62f22'), battleship: i => (i ? '#ff9f1c' : '#3db8f5'), go: i => (i ? '#f7fbfd' : '#2b3238'),
+  ...Object.fromEntries(AFRICAN.map(k => [k, (i: number): string => (i ? '#3b2b24' : '#d9452c')])) as unknown as Record<AfKind, (seat: number, s: any) => string>,
 };
 
 /** layout de partida para os jogos de turno */
 export class TableScreen<S> {
   root: HTMLElement; view: TableView<S>; banner: HTMLElement; actionBox: HTMLElement; seatsEl: HTMLElement; histEl: HTMLElement; actions: HTMLElement; extra: HTMLElement;
-  constructor(kind: TKind, title: string) {
-    const r = RENDERERS[kind];
+  constructor(kind: TKind, title: string, state?: any) {
+    const r = rendererFor(kind, state);
     const boardEl = h('div', { class: 'board', style: { aspectRatio: `${r.W} / ${r.H}` } });
     this.banner = h('div', { class: 'banner' }, 'Boa partida!');
     this.actionBox = h('div', { class: 'col', style: { gap: '8px' } });
@@ -66,12 +70,13 @@ export function tMatchPage(kind: TKind, q: URLSearchParams): Page {
   const level = Math.max(0, Math.min(3, Number(q.get('level') ?? 1)));
   const players = kind === 'ludo' ? Math.max(2, Math.min(4, Number(q.get('players') || 4))) : g.minPlayers;
   const rng = Math.random;
-  let s = g.init(players, rng);
+  const size = [9, 13, 19].includes(Number(q.get('size'))) ? Number(q.get('size')) : 9;
+  let s = kind === 'go' ? Go.withSize(size) : g.init(players, rng);
   const nSeats = kind === 'ludo' ? players : kind === 'peg' ? 1 : 2;
   const human = mode === 'local' ? Array.from({ length: nSeats }, (_, i) => i) : [0];
   const base = g.seatNames(s);
   const names = base.map((n, i) => (kind === 'peg' ? 'Você' : mode === 'ai' ? (i === 0 ? `Você (${n})` : `Computador (${n})`) : n));
-  const scr = new TableScreen<any>(kind, `${GAME_NAMES[kind]} · ${kind === 'peg' ? 'desafio solo' : mode === 'ai' ? 'contra o computador' : `${nSeats} jogadores`}`);
+  const scr = new TableScreen<any>(kind, `${GAME_NAMES[kind]}${kind === 'go' ? ` ${size}x${size}` : ''} · ${kind === 'peg' ? 'desafio solo' : mode === 'ai' ? 'contra o computador' : `${nSeats} jogadores`}`, s);
   scr.view.setCtx({ me: mode === 'ai' ? 0 : null, flip: false });
   const hist: string[] = [];
   const undo: any[] = [];
@@ -88,7 +93,7 @@ export function tMatchPage(kind: TKind, q: URLSearchParams): Page {
     scr.setHistory(hist);
     if (!over) {
       if (kind === 'peg') scr.setBanner(`Pinos restantes: ${s.pegs.filter(Boolean).length}. Clique num pino e depois no destino.`, '');
-      else scr.setBanner(mine ? (mode === 'ai' ? 'Sua vez!' : `Vez de ${names[cur]}`) + hintFor(kind, s, moves) : `${names[cur]} está pensando…`, mine ? 'ok' : '');
+      else scr.setBanner(mine ? (mode === 'ai' ? 'Sua vez!' : `Vez de ${names[cur]}.`) + hintFor(kind, s, moves) : `${names[cur]} está pensando…`, mine ? 'ok' : '');
     }
   }
   function play(m: TMove) {
@@ -153,11 +158,21 @@ export function tMatchPage(kind: TKind, q: URLSearchParams): Page {
 /** dica curta do que fazer agora */
 export function hintFor(kind: TKind, s: any, moves: TMove[]) {
   if (!moves.length) return '';
+  if (kind === 'battleship') return !s.ready[s.turn] ? ' Sorteie a posição da frota e confirme.' : ' Escolha uma casa do mar inimigo para atirar.';
   if (moves[0].action === 'roll') return ' Role o dado.';
   if (moves[0].action === 'draw') return ' Nenhuma pedra serve: compre do monte.';
   if (kind === 'ludo') return ` Você tirou ${s.dice}: escolha um peão.`;
   if (kind === 'backgammon') return ` Dados: ${s.dice.join(', ')}. Escolha uma pedra.`;
   if (kind === 'domino') return ' Escolha uma pedra da sua mão.';
-  if (kind === 'morris') return s.removing ? ' Trilha! Remova uma peça adversária.' : s.toPlace[s.turn] > 0 ? ` Coloque uma peça (${s.toPlace[s.turn]} na mão).` : ' Mova uma peça.';
-  return '';
+  if (kind === 'morris' || kind === 'morabaraba') return s.removing ? ' Moinho! Remova uma peça adversária.' : s.toPlace[s.turn] > 0 ? ` Coloque uma peça (${s.toPlace[s.turn]} na mão).` : ' Mova uma peça.';
+  if (kind === 'tictactoe') return ' Escolha uma casa vazia.';
+  if (kind === 'go') return ` Coloque uma pedra ou passe. Capturas: pretas ${s.caps[0]}, brancas ${s.caps[1]}.`;
+  if (kind === 'xiangqi') return inCheck(s.board, s.turn) ? ' Seu general está em xeque!' : ' Clique numa peça e depois no destino.';
+  if (kind === 'bobail') return s.phase === 'bobail' ? ' Primeiro mova o Bobail (peça dourada) uma casa.' : ' Agora deslize uma peça sua até onde ela parar.';
+  if (s.removing) return ' Remova uma peça adversária.';
+  if (s.chain !== undefined && s.chain !== null) return ' Continue capturando com a mesma peça!';
+  if (moves.some(m => m.tone === 'capture') && ['kharbaga', 'gulugufe', 'queah'].includes(kind)) return ' Captura obrigatória!';
+  const hand = s.hand ?? s.reserve;
+  if (hand && hand[s.turn] > 0 && moves.some(m => typeof m.place === 'number')) return kind === 'yote' || kind === 'queah' ? ' Mova, capture ou clique na sua bandeja para colocar uma peça.' : ` Coloque uma peça (${hand[s.turn]} na mão).`;
+  return ' Mova uma peça.';
 }

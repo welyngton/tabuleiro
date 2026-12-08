@@ -5,9 +5,18 @@ import type { DomState, Tile } from '../tgames/domino';
 import { Morris, type MorrisState } from '../tgames/morris';
 import { Peg, PEG_HOLES, type PegState } from '../tgames/peg';
 import { seeded } from '../tgames/types';
+import { TLESSONS2 } from './tlessons2';
 
-export interface TStep { text: string; setup: () => any; goal: (prev: any, next: any, m: TMove) => boolean; success?: string }
-export interface TLesson { id: string; title: string; summary: string; steps: TStep[] }
+export interface TStep {
+  text: string; setup: () => any; goal: (prev: any, next: any, m: TMove) => boolean; success?: string;
+  /** resposta automática do adversário (lições com sequência de lances) */
+  reply?: (s: any) => TMove | null;
+  /** fala do Tito enquanto o adversário responde */
+  hint?: (s: any) => string | null;
+  /** se o lance for um erro típico, explica o porquê (texto) */
+  wrong?: (prev: any, next: any, m: TMove) => string | false;
+}
+export interface TLesson { id: string; title: string; summary: string; steps: TStep[]; advanced?: boolean }
 
 const ludo = (mine: number[], yellow: number[], dice: number): LudoState => {
   const s = Ludo.init(2, seeded(1));
@@ -30,6 +39,7 @@ const peg = (pts: [number, number][]): PegState => Peg.custom(PEG_HOLES.map(h =>
 const left = (s: PegState) => s.pegs.filter(Boolean).length;
 
 export const TLESSONS: Record<TKind, TLesson[]> = {
+  ...(TLESSONS2 as Record<Exclude<TKind, 'ludo' | 'backgammon' | 'domino' | 'morris' | 'peg'>, TLesson[]>),
   ludo: [
     { id: 'sair', title: 'Saindo da base', summary: 'Só o 6 tira um peão da base.', steps: [
       { text: 'Seus peões vermelhos começam na base. Para sair, é preciso tirar 6 no dado. Você tirou 6! Clique num peão para colocá-lo na casa de saída.', setup: () => ludo([-1, -1, -1, -1], [-1, -1, -1, -1], 6), goal: (_p, n) => n.pawns[0].some((x: number) => x >= 0), success: 'Saiu! E tirar 6 ainda dá direito a jogar de novo.' },

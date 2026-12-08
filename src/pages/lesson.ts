@@ -22,6 +22,7 @@ export function lessonPage(kind: GameKind, id: string): Page {
   let e = makeEngine(kind);
   let last: MoveInfo | null = null;
   let locked = false;
+  let li = 0; // passo dentro de uma sequência (goal 'line')
   const boardEl = h('div', { class: 'board' });
   const view = new BoardView(boardEl);
   const face = h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Tito' });
@@ -34,7 +35,7 @@ export function lessonPage(kind: GameKind, id: string): Page {
     const s = step();
     e = makeEngine(kind); e.load(s.pos);
     stars = s.goal.type === 'stars' ? [...s.goal.stars] : [];
-    last = null; locked = false;
+    last = null; locked = false; li = 0;
     say(s.text, 'happy');
     buttons.replaceChildren(h('button', { class: 'btn ghost sm', onclick: load }, 'Recomeçar'), h('button', { class: 'btn ghost sm', onclick: () => go('/aprender/' + kind) }, 'Lições'));
     prog.style.width = `${(stepI / lesson.steps.length) * 100}%`;
@@ -98,6 +99,23 @@ export function lessonPage(kind: GameKind, id: string): Page {
       case 'castle': return info.notation.startsWith('O-O') ? success() : fail('Para rocar, clique no rei e mova-o duas casas para o lado.');
       case 'promote': return info.promotion ? success() : fail('Leve o peão até a última fileira!');
       case 'move': return info.from === g.from && info.to === g.to ? success() : fail('Não foi esse lance. Tente de novo!');
+      case 'oneOf': return g.moves.includes(info.from + info.to) ? success() : fail(g.hint ? `Não foi esse lance. ${g.hint}` : 'Não foi esse lance. Tente de novo!');
+      case 'win': return e.status().over && e.status().winner === mover ? success() : fail('O adversário ainda tem lances. Tente de novo!');
+      case 'line': {
+        const [f, t] = g.moves[li];
+        if (info.from !== f || info.to !== t) return fail(g.hint ? `Não foi esse lance. ${g.hint}` : 'Não foi esse lance. Tente de novo!');
+        if (li === g.moves.length - 1) return g.end === 'mate' && e.status().reason !== 'xeque-mate' ? fail('Ainda não é mate. Tente de novo!') : success();
+        const r = g.replies[li]; li++;
+        locked = true; moveSound(info, !!e.checkSquare()); paint(true);
+        say('Boa! Agora veja a resposta…', 'think');
+        setTimeout(() => {
+          if (destroyed) return;
+          const ri = e.move(r[0], r[1]);
+          if (ri) { last = ri; moveSound(ri, !!e.checkSquare()); }
+          locked = false; paint(true); say('Sua vez de novo: continue o plano!', 'happy');
+        }, 700);
+        return;
+      }
     }
   };
   let destroyed = false;

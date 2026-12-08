@@ -1,3 +1,4 @@
+import { AFRICAN, type AfKind, type TKind } from '../tgames/types';
 /**
  * Áudio sintetizado com Web Audio (sem arquivos externos).
  * - O contexto é destravado no primeiro toque/clique, para não haver atraso.
@@ -91,6 +92,15 @@ export const sfx = {
   /** peão andando casa a casa */
   hop: (n: number, d = 0) => play((c, o, t) => { for (let i = 0; i < Math.min(n, 12); i++) tok(c, o, t + i * 0.09, 1.3 + i * 0.03, 0.45); }, d),
   star: () => play((c, o, t) => { tok(c, o, t, 1, 0.7); osc(c, o, t + 0.03, 'sine', 1568, 1568, 0.08, 0.18, 0.005); }),
+  /** pedra de Go batendo na madeira (clack seco); com captura, as pedras retiradas tilintam */
+  stone: (cap = false, d = 0) => play((c, o, t) => {
+    osc(c, o, t, 'sine', 1150, 700, 0.3, 0.04); burst(c, o, t, 'bandpass', 2600, 6, 0.55, 0.02); osc(c, o, t, 'sine', 210, 120, 0.25, 0.09);
+    if (cap) for (let i = 0; i < 3; i++) { osc(c, o, t + 0.16 + i * 0.07, 'sine', 2400 - i * 200, 2000, 0.07, 0.05); burst(c, o, t + 0.16 + i * 0.07, 'highpass', 5000, 1, 0.1, 0.02); }
+  }, d),
+  /** tiro na água */
+  splash: (d = 0) => play((c, o, t) => { osc(c, o, t, 'sine', 900, 300, 0.12, 0.12); burst(c, o, t + 0.12, 'lowpass', 900, 0.7, 0.4, 0.35); burst(c, o, t + 0.14, 'bandpass', 3000, 0.8, 0.15, 0.25); }, d),
+  /** acerto: explosão grave */
+  boom: (big = false, d = 0) => play((c, o, t) => { osc(c, o, t, 'sine', 900, 300, 0.12, 0.12); osc(c, o, t + 0.12, 'sine', 120, 40, 0.6, big ? 0.9 : 0.5); burst(c, o, t + 0.12, 'lowpass', 600, 0.7, 0.7, big ? 0.8 : 0.45); burst(c, o, t + 0.12, 'bandpass', 1800, 1, 0.25, 0.2); }, d),
 };
 /** toca o som do lance; `delayMs` sincroniza com a animação da peça chegando */
 export function moveSound(info: { captures: string[]; promotion?: string }, check: boolean, delayMs = 0) {
@@ -118,9 +128,19 @@ const TRACKS: Record<Exclude<MusicKind, 'home'>, Track> = {
   morris: { bpm: 88, chords: [[62, 65, 69, 74], [60, 64, 67, 72], [62, 65, 69, 74], [55, 59, 62, 67]], bass: [38, 36, 38, 43], pattern: [0, 1, 2, 3, 2, 3, 1, 0], wave: 'triangle', decay: 1.0, pad: 0.04 },
   // resta um: zen, pentatônica de Lá menor
   peg: { bpm: 66, chords: [[57, 60, 64, 67], [55, 60, 62, 67], [53, 57, 60, 64], [55, 59, 62, 64]], bass: [45, 43, 41, 43], pattern: [0, 3, 1, 2, 3, 1, 2, 0], wave: 'sine', decay: 1.8, pad: 0.05 },
+  // jogo da velha: brincadeira de recreio, Fá maior (F – Dm – Bb – C)
+  tictactoe: { bpm: 132, chords: [[65, 69, 72, 77], [62, 65, 69, 74], [58, 62, 65, 70], [60, 64, 67, 72]], bass: [41, 38, 46, 36], pattern: [0, 2, 1, 2, 3, 2, 1, 2], wave: 'square', decay: 0.18, pad: 0.02 },
+  // xiangqi: pentatônica (modo gong em Ré), como um guzheng dedilhado
+  xiangqi: { bpm: 80, chords: [[62, 64, 66, 69], [64, 66, 69, 71], [59, 62, 64, 66], [57, 62, 64, 69]], bass: [38, 40, 35, 33], pattern: [0, 1, 2, 3, 2, 1, 3, 1], wave: 'triangle', decay: 1.1, pad: 0.03 },
+  // batalha naval: marcha em Ré menor (Dm – Bb – C – A)
+  battleship: { bpm: 112, chords: [[62, 65, 69, 74], [58, 62, 65, 70], [60, 64, 67, 72], [57, 61, 64, 69]], bass: [38, 34, 36, 33], pattern: [0, 0, 2, 1, 0, 0, 3, 2], wave: 'triangle', decay: 0.35, pad: 0.05 },
+  // go: contemplativo, escala "in" (Mi – Fá – Lá – Si – Dó), bem espaçado
+  go: { bpm: 58, chords: [[64, 65, 69, 71], [65, 69, 71, 72], [57, 64, 65, 69], [59, 64, 65, 71]], bass: [40, 41, 45, 47], pattern: [0, 2, 3, 1, 2, 0, 3, 2], wave: 'sine', decay: 2.2, pad: 0.04 },
+  // jogos africanos: marimba alegre, pentatônica maior de Sol (G – C – D – G)
+  ...Object.fromEntries(AFRICAN.map(k => [k, { bpm: 116, chords: [[55, 59, 62, 64], [60, 64, 67, 69], [62, 66, 69, 71], [55, 59, 62, 67]], bass: [43, 48, 50, 43], pattern: [0, 2, 1, 3, 2, 0, 3, 1], wave: 'sine' as OscillatorType, decay: 0.32, pad: 0.03 }])) as Record<AfKind, Track>,
 };
 let musicTimer: number | null = null;
-export type MusicKind = 'chess' | 'checkers' | 'home' | 'ludo' | 'backgammon' | 'domino' | 'morris' | 'peg';
+export type MusicKind = 'chess' | 'checkers' | 'home' | TKind;
 let pendingMusic: MusicKind | null = null;
 let playingKind: string | null = null;
 export function startMusic(kind: MusicKind) {

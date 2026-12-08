@@ -79,7 +79,31 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'r_center', game: 'peg', title: 'Na mosca', desc: 'Termine com um único pino no centro.', icon: '' },
   { id: 'r_fast', game: 'peg', title: 'Mente rápida', desc: 'Faça resta um em menos de 5 minutos.', icon: '' },
   { id: 'r_lessons', game: 'peg', title: 'Aluno dedicado', desc: 'Conclua todas as lições de Resta Um.', icon: '' },
+  // ---- novos jogos ----
+  { id: 'v_draw_hard', game: 'tictactoe', title: 'Muralha', desc: 'Empate (ou vença!) contra o computador no nível Difícil.', icon: '' },
+  { id: 'x_check', game: 'xiangqi', title: 'Xeque no palácio', desc: 'Dê um xeque no general adversário.', icon: '' },
+  { id: 'x_cannon', game: 'xiangqi', title: 'Bala de canhão', desc: 'Capture uma peça com o canhão.', icon: '' },
+  { id: 'n_sink', game: 'battleship', title: 'Afundou!', desc: 'Afunde um navio inimigo.', icon: '' },
+  { id: 'n_flawless', game: 'battleship', title: 'Frota intacta', desc: 'Vença sem perder nenhum navio.', icon: '' },
+  { id: 'go_capture', game: 'go', title: 'Primeira captura', desc: 'Capture pedras adversárias no Go.', icon: '' },
+  { id: 'go_big', game: 'go', title: 'Tabuleiro grande', desc: 'Termine uma partida de Go no 19x19.', icon: '' },
+  { id: 'go_advanced', game: 'go', title: 'Estrategista', desc: 'Conclua as lições avançadas de Go.', icon: '' },
+  { id: 'bobail_lock', game: 'bobail', title: 'Encurralado', desc: 'Vença deixando o Bobail sem saída.', icon: '' },
+  { id: 'kharbaga_chain', game: 'kharbaga', title: 'Salto triplo', desc: 'Capture 3 peças numa única sequência.', icon: '' },
+  { id: 'gulugufe_chain', game: 'gulugufe', title: 'Voo da borboleta', desc: 'Capture 2 peças numa única sequência.', icon: '' },
+  { id: 'morabaraba_mill', game: 'morabaraba', title: 'Moinho', desc: 'Forme seu primeiro moinho.', icon: '' },
+  { id: 'dara_line', game: 'dara', title: 'Três certinho', desc: 'Forme uma linha de exatamente três.', icon: '' },
+  { id: 'af_explorer', game: 'bobail', title: 'Volta pela África', desc: 'Termine uma partida de cada um dos 10 jogos africanos.', icon: '' },
 ];
+const NEWK: [AnyKind, string, string][] = [['tictactoe', 'v_', 'Jogo da Velha'], ['xiangqi', 'x_', 'Xadrez Chinês'], ['battleship', 'n_', 'Batalha Naval'], ['go', 'go_', 'Go'],
+  ['bobail', 'bobail_', 'Bobail'], ['queah', 'queah_', 'Queah'], ['dara', 'dara_', 'Dara'], ['seega', 'seega_', 'Seega'], ['kharbaga', 'kharbaga_', 'Kharbaga'],
+  ['shisima', 'shisima_', 'Shisima'], ['yematatu', 'yematatu_', 'Yematatu'], ['morabaraba', 'morabaraba_', 'Morabaraba'], ['gulugufe', 'gulugufe_', 'Gulugufe'], ['yote', 'yote_', 'Yoté']];
+for (const [game, p, name] of NEWK) ACHIEVEMENTS.push(
+  { id: p + 'first', game, title: 'Estreia', desc: `Termine sua primeira partida de ${name}.`, icon: '' },
+  { id: p + 'win_ai', game, title: 'Primeira vitória', desc: `Vença o computador no ${name}.`, icon: '' },
+  { id: p + 'win_hard', game, title: 'Mestre das máquinas', desc: `Vença o computador no nível Difícil no ${name}.`, icon: '' },
+  { id: p + 'online_win', game, title: 'Vitória online', desc: `Vença uma partida online de ${name}.`, icon: '' },
+  { id: p + 'lessons', game, title: 'Aluno dedicado', desc: `Conclua todas as lições de ${name}.`, icon: '' });
 
 const KEY = 'tab.ach';
 export const unlocked = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };

@@ -3,6 +3,7 @@ import { db, currentUser, nickname, track } from '../lib/firebase';
 import { finishFields, type GameDoc } from './online';
 import { ENGINES } from '../tgames/meta';
 import { seeded, type TKind, type TMove } from '../tgames/types';
+import { randomFleet } from '../tgames/battleship';
 
 /** reconstrói o estado de uma partida online a partir da semente e dos lances */
 export function replay(g: GameDoc) {
@@ -21,7 +22,7 @@ export function matchLegal(legal: TMove[], m: TMove) {
 /** completa ações aleatórias antes de enviar, para todos verem o mesmo resultado */
 export function fillRandom(s: any, kind: TKind, m: TMove): TMove {
   const d = () => 1 + Math.floor(Math.random() * 6);
-  if (m.action === 'roll') return { ...m, value: kind === 'backgammon' ? [d(), d()] : d() };
+  if (m.action === 'roll') return { ...m, value: kind === 'battleship' ? randomFleet(Math.random) : kind === 'backgammon' ? [d(), d()] : d() };
   if (m.action === 'draw') return { ...m, index: Math.floor(Math.random() * s.stock.length) };
   return m;
 }

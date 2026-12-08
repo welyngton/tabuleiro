@@ -4,9 +4,13 @@ export type Goal =
   | { type: 'stars'; stars: string[] }
   | { type: 'capture'; min?: number }
   | { type: 'check' } | { type: 'mate' } | { type: 'castle' } | { type: 'promote' }
-  | { type: 'move'; from: string; to: string };
+  | { type: 'move'; from: string; to: string }
+  | { type: 'oneOf'; moves: string[]; hint?: string }
+  | { type: 'win' }
+  /** sequência: o aluno joga `moves[i]`, o adversário responde `replies[i]` */
+  | { type: 'line'; moves: [string, string][]; replies: [string, string][]; end?: 'mate'; hint?: string };
 export interface Step { text: string; pos: string; goal: Goal; success?: string }
-export interface Lesson { id: string; title: string; summary: string; steps: Step[] }
+export interface Lesson { id: string; title: string; summary: string; steps: Step[]; advanced?: boolean }
 
 /** monta posição de damas: chaves w (peão branco), W (dama branca), b, B */
 function cp(p: Partial<Record<'w' | 'W' | 'b' | 'B', string[]>>, turn = 'w') {
@@ -55,6 +59,31 @@ export const LESSONS: Record<GameKind, Lesson[]> = {
     { id: 'promocao', title: 'Promoção', summary: 'O peão que chega ao fim vira outra peça.', steps: [
       { text: 'Quando o peão chega à última fileira, ele é promovido: vira dama, torre, bispo ou cavalo. Promova o peão!', pos: '4k3/1P6/8/8/8/8/8/4K3 w - - 0 1', goal: { type: 'promote' } },
     ] },
+    // ---------------- avançado: estratégias
+    { id: 'principios', title: 'Princípios de abertura', summary: 'Centro, desenvolvimento e rei seguro.', advanced: true, steps: [
+      { text: 'Primeiro princípio: ocupe o centro. Avance um dos peões centrais duas casas.', pos: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', goal: { type: 'oneOf', moves: ['e2e4', 'd2d4'], hint: 'Os peões centrais são os da coluna d e e.' }, success: 'Peões no centro controlam casas importantes e abrem caminho para bispos e dama.' },
+      { text: 'Segundo princípio: desenvolva as peças menores (cavalos e bispos) em direção ao centro. Tire um cavalo!', pos: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2', goal: { type: 'oneOf', moves: ['g1f3', 'b1c3'], hint: 'Cavalo na borda é cavalo sem ação: prefira f3 ou c3.' }, success: 'Cavalo em f3 ataca o centro e já ameaça o peão de e5.' },
+      { text: 'Terceiro princípio: proteja o rei rocando cedo. Faça o roque pequeno!', pos: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', goal: { type: 'castle' }, success: 'Rei protegido e torre ativa. Centro, desenvolvimento e roque: a receita de toda boa abertura.' },
+    ] },
+    { id: 'garfo', title: 'Garfo', summary: 'Uma peça ataca duas ao mesmo tempo.', advanced: true, steps: [
+      { text: 'O garfo é um ataque duplo. O cavalo é o rei dos garfos! Encontre a casa onde ele dá xeque e ataca a torre ao mesmo tempo. Depois capture a torre.', pos: 'r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1', goal: { type: 'line', moves: [['d5', 'c7'], ['c7', 'a8']], replies: [['e8', 'd7']], hint: 'Procure a casa de onde o cavalo alcança e8 e a8.' }, success: 'Garfo! O rei teve que sair do xeque e a torre caiu.' },
+    ] },
+    { id: 'cravada', title: 'Cravada', summary: 'Prenda uma peça na frente do rei.', advanced: true, steps: [
+      { text: 'Na cravada, uma peça não pode se mexer porque exporia o rei atrás dela. Crave o cavalo preto com o bispo!', pos: '4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1', goal: { type: 'move', from: 'f1', to: 'b5' }, success: 'Cravado! O cavalo não pode sair da diagonal do rei.' },
+      { text: 'Peça cravada é alvo fácil: ataque-a com um peão. Ela não pode fugir!', pos: '4k3/8/2n5/1B6/3P4/8/8/4K3 w - - 0 1', goal: { type: 'move', from: 'd4', to: 'd5' }, success: 'O cavalo está perdido: atacar peças cravadas é uma arma clássica.' },
+    ] },
+    { id: 'espeto', title: 'Espeto', summary: 'Ataque o rei e pegue o que está atrás.', advanced: true, steps: [
+      { text: 'O espeto é uma cravada ao contrário: você ataca a peça mais valiosa (o rei), ela sai, e a de trás fica desprotegida. Dê xeque com a torre na fileira do rei e, depois que ele sair, capture a dama.', pos: '8/8/8/8/4k2q/8/8/R5K1 w - - 0 1', goal: { type: 'line', moves: [['a1', 'a4'], ['a4', 'h4']], replies: [['e4', 'd5']], hint: 'Rei e dama estão na mesma fileira (4ª).' }, success: 'Espeto perfeito: o rei fugiu e a dama caiu!' },
+    ] },
+    { id: 'descoberto', title: 'Ataque descoberto', summary: 'Mova uma peça e revele o ataque de outra.', advanced: true, steps: [
+      { text: 'O cavalo está tapando a torre. Se ele sair, a torre dá xeque (xeque descoberto). Mova o cavalo para uma casa de onde ele ataque a dama: as pretas precisam cuidar do rei e perdem a dama!', pos: '4k3/8/8/2q1N3/8/8/8/4RK2 w - - 0 1', goal: { type: 'oneOf', moves: ['e5d3'], hint: 'Procure a casa do cavalo que ataca c5 e fica longe do rei preto.' }, success: 'Xeque descoberto com ataque à dama: um dos golpes mais fortes do xadrez.' },
+    ] },
+    { id: 'sufocado', title: 'Mate sufocado', summary: 'O rei preso pelas próprias peças.', advanced: true, steps: [
+      { text: 'O rei preto está cercado pelas próprias peças. Um cavalo pode dar um xeque que nada consegue impedir. Dê o mate!', pos: '6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1', goal: { type: 'mate' }, success: 'Mate sufocado! O rei foi traído pelos próprios defensores.' },
+    ] },
+    { id: 'escada', title: 'Mate da escada', summary: 'Duas torres empurram o rei até a borda.', advanced: true, steps: [
+      { text: 'Com duas torres, uma corta a fuga do rei e a outra dá o xeque, como degraus de uma escada. Leve uma torre para a 7ª fileira (a7) e depois dê mate na 8ª.', pos: '6k1/8/8/8/8/8/R7/1R4K1 w - - 0 1', goal: { type: 'line', moves: [['a2', 'a7'], ['b1', 'b8']], replies: [['g8', 'f8']], end: 'mate', hint: 'Uma torre na 7ª fileira, a outra dá xeque na 8ª.' }, success: 'Mate da escada! Funciona em qualquer borda do tabuleiro.' },
+    ] },
   ],
   checkers: [
     { id: 'movimento', title: 'Movimento', summary: 'As peças andam na diagonal, para frente.', steps: [
@@ -83,5 +112,19 @@ export const LESSONS: Record<GameKind, Lesson[]> = {
     { id: 'vitoria', title: 'Como vencer', summary: 'Deixe o adversário sem lances.', steps: [
       { text: 'Vence quem capturar todas as peças do adversário ou deixá-lo sem nenhum lance possível. Capture a última peça preta!', pos: cp({ w: ['e3', 'g3'], b: ['f4'] }), goal: { type: 'capture' } },
     ] },
+    // ---------------- avançado: estratégias
+    { id: 'centro', title: 'Domine o centro', summary: 'Pedras no centro têm mais caminhos.', advanced: true, steps: [
+      { text: 'Na abertura, as casas centrais (d4, e5, f4, c5…) dão mais opções às suas pedras e atrapalham o adversário. Avance uma pedra para o centro.', pos: cp({ w: ['a1', 'c1', 'e1', 'g1', 'b2', 'd2', 'f2', 'h2', 'a3', 'c3', 'e3', 'g3'], b: ['b8', 'd8', 'f8', 'h8', 'a7', 'c7', 'e7', 'g7', 'b6', 'd6', 'f6', 'h6'] }), goal: { type: 'oneOf', moves: ['c3d4', 'e3d4', 'e3f4', 'g3f4'], hint: 'Prefira d4 ou f4, no meio do tabuleiro.' }, success: 'Isso! Pedras na borda têm só um caminho; no centro, dois.' },
+    ] },
+    { id: 'golpe', title: 'O golpe: dar uma para levar duas', summary: 'Sacrifique para forçar uma captura e contra-atacar.', advanced: true, steps: [
+      { text: 'Como capturar é obrigatório, você pode FORÇAR o adversário a capturar e preparar um contra-ataque maior. Ofereça uma pedra em d4: as pretas são obrigadas a capturar e, em seguida, você captura duas!', pos: cp({ w: ['c3', 'e3', 'b2', 'a1', 'g1'], b: ['e5', 'c5', 'h8'] }), goal: { type: 'line', moves: [['c3', 'd4'], ['b2', 'b6']], replies: [['e5', 'c3']], hint: 'Comece oferecendo a pedra de c3 em d4.' }, success: 'Golpe! Deu uma e levou duas. Sempre calcule o que vem depois da captura obrigatória.' },
+    ] },
+    { id: 'bloqueio', title: 'Vitória por bloqueio', summary: 'Sem lances, o adversário perde.', advanced: true, steps: [
+      { text: 'Não é preciso capturar tudo: quem fica sem lances perde. Bloqueie a última pedra preta (cuidado para ela não poder capturar!).', pos: cp({ w: ['a3', 'c3'], b: ['a5'] }), goal: { type: 'win' }, success: 'Bloqueada! A pedra preta não pode andar nem capturar: vitória.' },
+    ] },
+    { id: 'dama-tripla', title: 'A dama em ação', summary: 'Capturas longas com a dama voadora.', advanced: true, steps: [
+      { text: 'A dama voadora captura de longe e pode mudar de direção no meio da sequência. Encontre a captura que leva TRÊS pedras (a lei da maioria obriga!).', pos: cp({ W: ['a1'], b: ['c3', 'e5', 'e7', 'h8'] }), goal: { type: 'capture', min: 3 }, success: 'Tripla! Uma dama bem posicionada decide a partida.' },
+    ] },
+
   ],
 };

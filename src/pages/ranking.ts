@@ -3,7 +3,7 @@ import type { GameKind } from '../games/types';
 import { GAME_NAMES, ALL_KINDS, type AnyKind } from '../game/factory';
 import { kindTabs } from './info';
 import { pegRanking } from '../game/tonline';
-import { isTKind } from '../tgames/types';
+import { isTKind, AFRICAN, type AfKind } from '../tgames/types';
 import * as net from '../game/online';
 import { auth, currentUser, googleLogin, logout, nickname, online, setNickname } from '../lib/firebase';
 import { notConfigured } from './online';
@@ -11,7 +11,9 @@ import { go, type Page } from './types';
 import { tcLabel } from '../game/timecontrol';
 
 const pct = (a: number, t: number) => (t ? Math.round((a / t) * 100) : 0);
-const SIDE_NAMES: Record<AnyKind, [string, string]> = { chess: ['Brancas', 'Pretas'], checkers: ['Brancas', 'Pretas'], backgammon: ['Brancas', 'Pretas'], morris: ['Brancas', 'Pretas'], ludo: ['Vermelho', 'Amarelo'], domino: ['Jogador 1', 'Jogador 2'], peg: ['', ''] };
+const SIDE_NAMES: Record<AnyKind, [string, string]> = { chess: ['Brancas', 'Pretas'], checkers: ['Brancas', 'Pretas'], backgammon: ['Brancas', 'Pretas'], morris: ['Brancas', 'Pretas'], ludo: ['Vermelho', 'Amarelo'], domino: ['Jogador 1', 'Jogador 2'], peg: ['', ''],
+  tictactoe: ['X', 'O'], xiangqi: ['Vermelhas', 'Pretas'], battleship: ['Jogador 1', 'Jogador 2'], go: ['Pretas', 'Brancas'],
+  ...Object.fromEntries(AFRICAN.map(k => [k, ['Vermelhas', 'Pretas']])) as Record<AfKind, [string, string]> };
 const fmtMs = (ms: number) => (ms ? `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}` : '—');
 function pegRankingPage(): Page {
   const table = h('div', { class: 'card' }, h('div', { class: 'empty' }, 'Carregando…'));

@@ -1,6 +1,9 @@
 /** Interface comum dos jogos "por turnos" (Ludo, Gamão, Dominó, Trilha, Resta Um). */
-export type TKind = 'ludo' | 'backgammon' | 'domino' | 'morris' | 'peg';
-export const TKINDS: TKind[] = ['ludo', 'backgammon', 'domino', 'morris', 'peg'];
+export type TKind = 'ludo' | 'backgammon' | 'domino' | 'morris' | 'peg' | 'tictactoe' | 'xiangqi' | 'battleship' | 'go' | AfKind;
+export type AfKind = 'bobail' | 'queah' | 'dara' | 'seega' | 'kharbaga' | 'shisima' | 'yematatu' | 'morabaraba' | 'gulugufe' | 'yote';
+export const AFRICAN: AfKind[] = ['bobail', 'queah', 'dara', 'seega', 'kharbaga', 'shisima', 'yematatu', 'morabaraba', 'gulugufe', 'yote'];
+export const TKINDS: TKind[] = ['ludo', 'backgammon', 'domino', 'morris', 'peg', 'tictactoe', 'xiangqi', 'battleship', 'go', ...AFRICAN];
+export const isAfrican = (s: string): s is AfKind => (AFRICAN as string[]).includes(s);
 export const isTKind = (s: string): s is TKind => (TKINDS as string[]).includes(s);
 
 /** Um lance genérico: `from` é o que se seleciona (peça/pedra/pino), `to` é o destino. */

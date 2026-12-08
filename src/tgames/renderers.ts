@@ -7,6 +7,7 @@ import { Domino, tileId, type DomState, type Tile } from './domino';
 import { POINTS, ADJ, type MorrisState } from './morris';
 import type { PegState } from './peg';
 import type { TKind } from './types';
+import { AF_RENDERERS, xiangqiRenderer, battleRenderer, goRenderer } from './renderers2';
 
 const hex = (s: string) => parseInt(s.slice(1), 16);
 const dice = () => Object.fromEntries([1, 2, 3, 4, 5, 6].map(v => [`d${v}`, [dieSVG(v, 96), 96, 96] as [string, number, number]]));
@@ -325,5 +326,8 @@ export const pegRenderer: Renderer<PegState> = {
 // buraco do Resta Um
 (pegRenderer as any).textures = ((base) => () => ({ ...base(), __hole: [`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><circle cx="30" cy="30" r="22" fill="#6b3d1c"/><circle cx="30" cy="33" r="19" fill="#3e220f"/></svg>`, 60, 60] }))(pegRenderer.textures);
 
-export const RENDERERS: Record<TKind, Renderer<any>> = { ludo: ludoRenderer, backgammon: bgRenderer, domino: dominoRenderer, morris: morrisRenderer, peg: pegRenderer };
+export const RENDERERS: Record<TKind, Renderer<any>> = { ludo: ludoRenderer, backgammon: bgRenderer, domino: dominoRenderer, morris: morrisRenderer, peg: pegRenderer,
+  ...AF_RENDERERS, xiangqi: xiangqiRenderer, battleship: battleRenderer, go: goRenderer(9) };
+/** renderizador conforme o estado (o Go muda de tamanho) */
+export const rendererFor = (kind: TKind, s?: any): Renderer<any> => (kind === 'go' && s?.n ? goRenderer(s.n) : RENDERERS[kind]);
 export type { ViewCtx };

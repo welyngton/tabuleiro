@@ -16,6 +16,8 @@ export interface Renderer<S> {
   spot(s: S, id: string, view: ViewCtx): Spot | null;
   /** caminho para animar um lance (ex.: o peão do Ludo andando casa a casa) */
   path?(prev: S, m: TMove, view: ViewCtx): { id: string; pts: [number, number][] } | null;
+  /** não desenhar marcadores em todos os destinos livres (Go, batalha naval) */
+  quietTargets?: boolean;
 }
 export interface ViewCtx { me: number | null; flip: boolean }
 
@@ -163,6 +165,7 @@ export class TableView<S> {
       }
     }
     for (const m of targets) {
+      if (this.r.quietTargets && m.from === null && m.tone !== 'capture' && m.tone !== 'remove') continue;
       const sp = this.r.spot(s, m.to, this.ctx);
       if (!sp) continue;
       const red = m.tone === 'capture' || m.tone === 'remove';

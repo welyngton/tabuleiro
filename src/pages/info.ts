@@ -3,7 +3,7 @@ import { GLOSSARY } from '../content/glossary';
 import { RULES } from '../content/rules';
 import type { GameKind } from '../games/types';
 import { GAME_NAMES, ALL_KINDS, isKind, type AnyKind } from '../game/factory';
-import { isTKind } from '../tgames/types';
+import { isTKind, isAfrican, AFRICAN, type AfKind } from '../tgames/types';
 import { kindIconSrc, TDESC } from '../tgames/meta';
 import { tLearnList } from './tpages';
 import { pieceSVG, svgDataUri, mascotSVG } from '../art/pieces';
@@ -14,7 +14,14 @@ import { ACHIEVEMENTS, unlocked, syncAchievements, medal } from '../game/achieve
 import { toast } from '../ui/dom';
 import { startMusic, stopMusic } from '../ui/sound';
 
-export const kindTabs = (cur: AnyKind, base: string, kinds: AnyKind[] = ALL_KINDS) => h('div', { class: 'tabs' }, ...kinds.map(k => h('button', { class: 'chip' + (k === cur ? ' on' : ''), onclick: () => go(base + k) }, h('img', { src: kindIconSrc(k), alt: '', class: 'chip-ic' }), GAME_NAMES[k])));
+export const kindTabs = (cur: AnyKind, base: string, kinds: AnyKind[] = ALL_KINDS) => {
+  // os jogos africanos ficam num grupo próprio para a fileira de abas não ficar enorme
+  const af = isAfrican(cur);
+  const list = kinds.filter(k => isAfrican(k) === af);
+  const other = kinds.find(k => isAfrican(k) !== af);
+  return h('div', { class: 'tabs' }, ...list.map(k => h('button', { class: 'chip' + (k === cur ? ' on' : ''), onclick: () => go(base + k) }, h('img', { src: kindIconSrc(k), alt: '', class: 'chip-ic' }), GAME_NAMES[k])),
+    other ? h('button', { class: 'chip ghost-chip' + (af ? '' : ' af-chip'), onclick: () => go(base + other) }, af ? '← Outros jogos' : 'Jogos africanos →') : null);
+};
 const img = (t: string, c: 'w' | 'b', size = 96) => h('img', { src: svgDataUri(pieceSVG(t, c, size)), alt: '' });
 
 export function homePage(): Page {
@@ -49,18 +56,26 @@ export function homePage(): Page {
     cta,
     h('div', { class: 'hero' }, h('div', null,
       h('h1', null, 'Jogos de tabuleiro para jogar, aprender e competir.'),
-      h('p', { class: 'muted', style: { fontSize: '18px' } }, 'Xadrez, damas, Ludo, gamão, dominó, trilha e Resta Um. Desafie amigos por nome de sala, encontre adversários na lista de espera, suba no ranking global e aprenda do zero com lições interativas.'),
+      h('p', { class: 'muted', style: { fontSize: '18px' } }, 'Xadrez, damas, Go, xadrez chinês, Ludo, gamão, dominó, trilha, jogo da velha, batalha naval, Resta Um e dez jogos tradicionais africanos. Desafie amigos por nome de sala, encontre adversários na lista de espera, suba no ranking global e aprenda do zero com lições interativas.'),
       h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => document.querySelector('.games')?.scrollIntoView({ behavior: 'smooth' }) }, 'Escolher um jogo'), h('button', { class: 'btn warn', onclick: () => go('/aprender/chess') }, 'Aprender a jogar'))), art),
+    h('h2', { class: 'sec-title' }, 'Clássicos de estratégia'),
     h('div', { class: 'grid games', style: { gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))' } },
       game('chess', 'n', 'Regras oficiais FIDE, relógio configurável com acréscimo por captura.'),
       game('checkers', 'K', 'Regra brasileira: dama voadora, captura obrigatória e lei da maioria.'),
-      ...(['ludo', 'backgammon', 'domino', 'morris', 'peg'] as const).map(k => game(k, '', TDESC[k]))),
+      ...(['go', 'xiangqi'] as const).map(k => game(k, '', TDESC[k]))),
+    h('div', { class: 'af-banner click', onclick: () => go('/africanos') },
+      h('div', { class: 'af-icons' }, ...(['bobail', 'shisima', 'morabaraba', 'gulugufe'] as const).map(k => h('img', { src: kindIconSrc(k), alt: '' }))),
+      h('div', null, h('h2', { style: { margin: 0 } }, 'Jogos africanos'), h('p', { style: { margin: '4px 0 0' } }, 'Bobail, Queah, Dara, Seega, Kharbaga, Shisima, Yematatu, Morabaraba, Gulugufe e Yoté: dez jogos tradicionais de várias partes da África, com lições para cada um.')),
+      h('button', { class: 'btn warn' }, 'Explorar')),
+    h('h2', { class: 'sec-title' }, 'Para jogar em família'),
+    h('div', { class: 'grid games', style: { gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))' } },
+      ...(['ludo', 'backgammon', 'domino', 'morris', 'tictactoe', 'battleship', 'peg'] as const).map(k => game(k, '', TDESC[k]))),
     h('div', { class: 'grid', style: { marginTop: '16px' } },
       h('div', { class: 'card click', onclick: () => go('/ranking/chess') }, h('h3', null, 'Ranking'), h('div', { class: 'muted small' }, 'Os melhores jogadores e estatísticas globais.')),
       h('div', { class: 'card click', onclick: () => go('/regras/chess') }, h('h3', null, 'Regras'), h('div', { class: 'muted small' }, 'Catálogo completo das regras de cada jogo.')),
       h('div', { class: 'card click', onclick: () => go('/glossario') }, h('h3', null, 'Glossário'), h('div', { class: 'muted small' }, 'Os termos que todo jogador precisa conhecer.')),
       h('div', { class: 'card click', onclick: () => go('/aprender/chess') }, h('h3', null, 'Aprender'), h('div', { class: 'muted small' }, 'Lições interativas com o Tito, o peãozinho.')),
-      h('div', { class: 'card click', onclick: () => go('/conquistas') }, h('h3', null, 'Conquistas'), h('div', { class: 'muted small' }, `${ACHIEVEMENTS.length} medalhas para colecionar em 7 jogos.`)))) };
+      h('div', { class: 'card click', onclick: () => go('/conquistas') }, h('h3', null, 'Conquistas'), h('div', { class: 'muted small' }, `${ACHIEVEMENTS.length} medalhas para colecionar em ${ALL_KINDS.length} jogos.`)))) };
 }
 
 export function achievementsPage(kind: AnyKind): Page {
@@ -83,6 +98,7 @@ export function achievementsPage(kind: AnyKind): Page {
     h('h1', null, `Conquistas · ${GAME_NAMES[kind]}`), head, list) };
 }
 
+const GKINDS = ALL_KINDS.filter(k => GLOSSARY.some(t => t.games.includes(k)));
 export function glossaryPage(): Page {
   let filter: 'all' | AnyKind = 'all';
   let q = '';
@@ -92,9 +108,9 @@ export function glossaryPage(): Page {
     const items = GLOSSARY.filter(t => (filter === 'all' || t.games.includes(filter)) && (!q || norm(t.term + ' ' + t.def).includes(norm(q)))).sort((a, b) => a.term.localeCompare(b.term, 'pt-BR'));
     list.replaceChildren(...items.flatMap(t => [h('dt', null, t.term, ' ', ...t.games.map(g => h('span', { class: 'tag', style: { marginLeft: '4px' } }, GAME_NAMES[g]))), h('dd', null, t.def)]));
     if (!items.length) list.append(h('div', { class: 'empty' }, 'Nenhum termo encontrado.'));
-    tabs.querySelectorAll('.chip').forEach((c, i) => c.classList.toggle('on', ['all', ...ALL_KINDS][i] === filter));
+    tabs.querySelectorAll('.chip').forEach((c, i) => c.classList.toggle('on', ['all', ...GKINDS][i] === filter));
   };
-  const tabs = h('div', { class: 'chips' }, ...(['all', ...ALL_KINDS] as const).map(k => h('button', { class: 'chip', onclick: () => { filter = k; paint(); } }, k === 'all' ? 'Todos' : GAME_NAMES[k])));
+  const tabs = h('div', { class: 'chips' }, ...(['all', ...GKINDS] as const).map(k => h('button', { class: 'chip', onclick: () => { filter = k; paint(); } }, k === 'all' ? 'Todos' : GAME_NAMES[k])));
   const search = h('input', { placeholder: 'Buscar termo…', oninput: (e: Event) => { q = (e.target as HTMLInputElement).value; paint(); }, style: { flex: 1, minWidth: '200px' } });
   paint();
   return { el: h('div', { class: 'page', style: { maxWidth: '820px' } }, h('h1', null, 'Glossário'), h('div', { class: 'row' }, search, tabs), h('div', { class: 'card', style: { marginTop: '16px' } }, list)) };
@@ -126,6 +142,41 @@ export function learnPage(kind: AnyKind): Page {
     h('div', { class: 'coach', style: { marginBottom: '18px' } }, h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Tito' }),
       h('div', { class: 'bubble' }, `Oi, eu sou o Tito! Vamos aprender ${GAME_NAMES[kind].toLowerCase()} passo a passo. Você já concluiu ${done.length} de ${ls.length} lições.`)),
     h('div', { class: 'progress', style: { marginBottom: '18px' } }, h('div', { style: { width: `${(done.length / ls.length) * 100}%` } })),
-    h('div', { class: 'col' }, ...ls.map((l, i) => h('div', { class: 'card click lesson' + (done.includes(l.id) ? ' done' : ''), onclick: () => go(`/aprender/${kind}/${l.id}`) },
-      h('div', { class: 'num' }, done.includes(l.id) ? '✓' : String(i + 1)), h('div', null, h('div', { class: 'pname' }, l.title), h('div', { class: 'muted small' }, l.summary)))))) };
+    (() => {
+      const card = (l: typeof ls[number], i: number) => h('div', { class: 'card click lesson' + (done.includes(l.id) ? ' done' : '') + (l.advanced ? ' adv' : ''), onclick: () => go(`/aprender/${kind}/${l.id}`) },
+        h('div', { class: 'num' }, done.includes(l.id) ? '✓' : String(i + 1)), h('div', null, h('div', { class: 'pname' }, l.title), h('div', { class: 'muted small' }, l.summary)));
+      const basic = ls.filter(l => !l.advanced), adv = ls.filter(l => l.advanced);
+      return h('div', { class: 'col' }, ...basic.map((l, i) => card(l, i)),
+        ...(adv.length ? [h('h2', { class: 'adv-title' }, 'Aprendizado avançado: estratégias'), h('p', { class: 'muted', style: { marginTop: 0 } }, 'Táticas e planos que os jogadores fortes usam. Faça depois de dominar o básico.'), ...adv.map((l, i) => card(l, basic.length + i))] : []));
+    })()) };
+}
+
+/** origem e curiosidades de cada jogo africano */
+const AF_INFO: Record<AfKind, { from: string; about: string }> = {
+  bobail: { from: 'República do Congo', about: 'Jogado em tabuleiros riscados no chão com sementes ou pedrinhas. A peça neutra, o Bobail, faz cada lance valer pelos dois lados.' },
+  queah: { from: 'Libéria', about: 'Jogo de captura num tabuleiro em losango. As peças de reserva entram em campo para reforçar a defesa.' },
+  dara: { from: 'Nigéria e Níger', about: 'Também chamado de Dala, é jogado pelos povos Hauçá e Zarma, muitas vezes em buracos cavados na areia, com pedrinhas de um lado e gravetos do outro.' },
+  seega: { from: 'Egito', about: 'Popular no Egito há séculos, é jogado em tabuleiros de 5x5, 7x7 ou 9x9 casas. A captura em "sanduíche" é a sua marca.' },
+  kharbaga: { from: 'Marrocos', about: 'Parente das damas, usa o tabuleiro de linhas do alquerque, conhecido em todo o norte da África.' },
+  shisima: { from: 'Quênia', about: 'Do povo Tiriki. "Shisima" quer dizer extensão de água, e as peças são chamadas de imbalavali, os insetos que deslizam sobre ela.' },
+  yematatu: { from: 'Etiópia', about: 'Jogo de alinhamento num triângulo de 7 pontos: rápido de aprender e cheio de armadilhas.' },
+  morabaraba: { from: 'África do Sul, Lesoto e Botsuana', about: 'Tradicionalmente jogado por pastores, hoje tem campeonatos. As diagonais e as 12 peças deixam o jogo mais intenso que a trilha.' },
+  gulugufe: { from: 'Moçambique e Malawi', about: 'Gulugufe significa "borboleta": o tabuleiro tem duas asas triangulares unidas pelo centro.' },
+  yote: { from: 'África Ocidental (Senegal)', about: 'Jogo veloz e cheio de reviravoltas: cada captura leva duas peças, e as peças guardadas na mão são uma reserva preciosa.' },
+};
+export function africaPage(): Page {
+  startMusic('bobail');
+  const card = (k: AfKind) => h('div', { class: 'card col af-card' },
+    h('div', { class: 'gamecard' }, h('div', { class: 'ic' }, h('img', { src: kindIconSrc(k), alt: '' })),
+      h('div', null, h('h2', { style: { margin: 0 } }, GAME_NAMES[k]), h('span', { class: 'af-from' }, AF_INFO[k].from))),
+    h('div', { class: 'muted small' }, TDESC[k].replace(/^[^·]*·\s*/, '')),
+    h('div', { class: 'small' }, AF_INFO[k].about),
+    h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go(`/jogar/${k}`) }, 'Jogar'),
+      h('button', { class: 'btn ghost', onclick: () => go(`/aprender/${k}`) }, 'Aprender'),
+      h('button', { class: 'btn ghost', onclick: () => go(`/regras/${k}`) }, 'Regras')));
+  return { destroy: () => stopMusic(), el: h('div', { class: 'page' },
+    h('div', { class: 'af-hero' }, h('div', { class: 'af-hero-in' },
+      h('h1', null, 'Jogos africanos'),
+      h('p', null, 'Dez jogos de estratégia de diferentes partes da África, passados de geração em geração em tabuleiros de madeira, riscados no chão ou cavados na areia. Jogue contra o computador, a dois no mesmo aparelho ou online, e aprenda cada um com lições curtas.'))),
+    h('div', { class: 'grid games', style: { gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))' } }, ...AFRICAN.map(card))) };
 }

@@ -31,7 +31,7 @@ export function tOnlineMatchPage(id: string): Page {
     seat = doc.players.w?.uid === uid ? 0 : doc.players.b?.uid === uid ? 1 : null;
     scr?.destroy();
     scr = new TableScreen<any>(kind, `${GAME_NAMES[kind]} online`);
-    scr.view.setCtx({ me: seat ?? 0, flip: kind === 'backgammon' && seat === 1 });
+    scr.view.setCtx({ me: seat ?? 0, flip: (kind === 'backgammon' || kind === 'xiangqi') && seat === 1 });
     scr.view.onPick = m => send(m);
     holder.replaceChildren(scr.root);
     startMusic(kind);
