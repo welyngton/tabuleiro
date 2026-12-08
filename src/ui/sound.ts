@@ -77,6 +77,19 @@ export const sfx = {
   draw: () => play((c, o, t) => { [523, 659, 587].forEach((f, i) => osc(c, o, t + 0.15 + i * 0.16, 'triangle', f, f, 0.13, 0.3, 0.01)); }),
   success: () => play((c, o, t) => { [784, 1047].forEach((f, i) => osc(c, o, t + i * 0.1, 'triangle', f, f, 0.14, 0.28, 0.01)); }),
   error: () => play((c, o, t) => { osc(c, o, t, 'triangle', 220, 180, 0.14, 0.22, 0.01); }),
+  /** dados chacoalhando e quicando na mesa */
+  dice: (d = 0) => play((c, o, t) => {
+    for (let i = 0; i < 7; i++) { const tt = t + i * 0.045 + Math.random() * 0.02; burst(c, o, tt, 'bandpass', 2200 + Math.random() * 1800, 3, 0.32 - i * 0.03, 0.025); osc(c, o, tt, 'sine', 700 + Math.random() * 300, 400, 0.08, 0.03); }
+    tok(c, o, t + 0.36, 1.4, 0.6); tok(c, o, t + 0.46, 1.6, 0.35);
+  }, d),
+  /** pedra de dominó: estalo seco de osso/resina */
+  tile: (d = 0) => play((c, o, t) => { osc(c, o, t, 'triangle', 1500, 900, 0.22, 0.05); burst(c, o, t, 'bandpass', 4200, 4, 0.5, 0.03); osc(c, o, t, 'sine', 260, 120, 0.35, 0.07); }, d),
+  /** pino: "plic" de bolinha de vidro */
+  peg: (d = 0) => play((c, o, t) => { osc(c, o, t, 'sine', 1900, 1300, 0.22, 0.07); osc(c, o, t + 0.005, 'sine', 3100, 2700, 0.07, 0.05); burst(c, o, t, 'highpass', 6000, 0.7, 0.12, 0.015); }, d),
+  /** peça removida/comida em jogos sem captura direta */
+  remove: (d = 0) => play((c, o, t) => { osc(c, o, t, 'triangle', 600, 180, 0.18, 0.22); burst(c, o, t, 'bandpass', 1400, 1, 0.18, 0.12); }, d),
+  /** peão andando casa a casa */
+  hop: (n: number, d = 0) => play((c, o, t) => { for (let i = 0; i < Math.min(n, 12); i++) tok(c, o, t + i * 0.09, 1.3 + i * 0.03, 0.45); }, d),
   star: () => play((c, o, t) => { tok(c, o, t, 1, 0.7); osc(c, o, t + 0.03, 'sine', 1568, 1568, 0.08, 0.18, 0.005); }),
 };
 /** toca o som do lance; `delayMs` sincroniza com a animação da peça chegando */
@@ -90,14 +103,24 @@ export function moveSound(info: { captures: string[]; promotion?: string }, chec
 // ---------- música ----------
 type Track = { bpm: number; chords: number[][]; bass: number[]; pattern: number[]; wave: OscillatorType; decay: number; pad: number };
 const N = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
-const TRACKS: Record<'chess' | 'checkers', Track> = {
+const TRACKS: Record<Exclude<MusicKind, 'home'>, Track> = {
   // xadrez: calma e pensativa, Lá menor (Am – F – C – G)
   chess: { bpm: 76, chords: [[57, 60, 64, 69], [53, 57, 60, 65], [48, 52, 55, 60], [55, 59, 62, 67]], bass: [45, 41, 36, 43], pattern: [0, 2, 1, 3, 2, 1, 3, 2], wave: 'triangle', decay: 1.4, pad: 0.05 },
   // damas: leve e alegre, Ré maior (D – Bm – G – A), estilo marimba
   checkers: { bpm: 104, chords: [[62, 66, 69, 74], [59, 62, 66, 71], [55, 59, 62, 67], [57, 61, 64, 69]], bass: [50, 47, 43, 45], pattern: [0, 1, 2, 3, 2, 1, 2, 3], wave: 'sine', decay: 0.5, pad: 0.03 },
+  // ludo: festa de quintal, Dó maior saltitante (C – Am – F – G)
+  ludo: { bpm: 126, chords: [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]], bass: [48, 45, 41, 43], pattern: [0, 2, 1, 3, 0, 2, 3, 1], wave: 'square', decay: 0.22, pad: 0.02 },
+  // gamão: ar de bazar, Mi frígio (E – F – G – F)
+  backgammon: { bpm: 92, chords: [[64, 68, 71, 76], [65, 69, 72, 77], [67, 71, 74, 79], [65, 69, 72, 77]], bass: [40, 41, 43, 41], pattern: [0, 1, 2, 1, 3, 2, 1, 2], wave: 'triangle', decay: 0.7, pad: 0.04 },
+  // dominó: bossa de boteco, Sol maior com sétimas (Gmaj7 – Em7 – Am7 – D7)
+  domino: { bpm: 84, chords: [[55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 60]], bass: [43, 40, 45, 38], pattern: [0, 2, 3, 1, 2, 3, 1, 2], wave: 'sine', decay: 0.9, pad: 0.05 },
+  // trilha: medieval, Ré dórico (Dm – C – Dm – G)
+  morris: { bpm: 88, chords: [[62, 65, 69, 74], [60, 64, 67, 72], [62, 65, 69, 74], [55, 59, 62, 67]], bass: [38, 36, 38, 43], pattern: [0, 1, 2, 3, 2, 3, 1, 0], wave: 'triangle', decay: 1.0, pad: 0.04 },
+  // resta um: zen, pentatônica de Lá menor
+  peg: { bpm: 66, chords: [[57, 60, 64, 67], [55, 60, 62, 67], [53, 57, 60, 64], [55, 59, 62, 64]], bass: [45, 43, 41, 43], pattern: [0, 3, 1, 2, 3, 1, 2, 0], wave: 'sine', decay: 1.8, pad: 0.05 },
 };
 let musicTimer: number | null = null;
-type MusicKind = 'chess' | 'checkers' | 'home';
+export type MusicKind = 'chess' | 'checkers' | 'home' | 'ludo' | 'backgammon' | 'domino' | 'morris' | 'peg';
 let pendingMusic: MusicKind | null = null;
 let playingKind: string | null = null;
 export function startMusic(kind: MusicKind) {

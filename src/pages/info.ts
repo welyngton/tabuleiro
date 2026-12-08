@@ -2,7 +2,10 @@ import { h } from '../ui/dom';
 import { GLOSSARY } from '../content/glossary';
 import { RULES } from '../content/rules';
 import type { GameKind } from '../games/types';
-import { GAME_NAMES } from '../game/factory';
+import { GAME_NAMES, ALL_KINDS, isKind, type AnyKind } from '../game/factory';
+import { isTKind } from '../tgames/types';
+import { kindIconSrc, TDESC } from '../tgames/meta';
+import { tLearnList } from './tpages';
 import { pieceSVG, svgDataUri, mascotSVG } from '../art/pieces';
 import { LESSONS } from '../content/lessons';
 import { go, type Page } from './types';
@@ -11,15 +14,17 @@ import { ACHIEVEMENTS, unlocked, syncAchievements, medal } from '../game/achieve
 import { toast } from '../ui/dom';
 import { startMusic, stopMusic } from '../ui/sound';
 
+export const kindTabs = (cur: AnyKind, base: string, kinds: AnyKind[] = ALL_KINDS) => h('div', { class: 'tabs' }, ...kinds.map(k => h('button', { class: 'chip' + (k === cur ? ' on' : ''), onclick: () => go(base + k) }, h('img', { src: kindIconSrc(k), alt: '', class: 'chip-ic' }), GAME_NAMES[k])));
 const img = (t: string, c: 'w' | 'b', size = 96) => h('img', { src: svgDataUri(pieceSVG(t, c, size)), alt: '' });
 
 export function homePage(): Page {
-  const art = h('div', { class: 'art' }, ...['r', 'n', 'm', 'K', 'p', 'q', 'k', 'm'].map((t, i) => {
+  const cells: string[] = [svgDataUri(pieceSVG('n', 'b', 96)), kindIconSrc('ludo'), svgDataUri(pieceSVG('K', 'b', 96)), kindIconSrc('domino'), kindIconSrc('backgammon'), svgDataUri(pieceSVG('q', 'w', 96)), kindIconSrc('peg'), kindIconSrc('morris')];
+  const art = h('div', { class: 'art' }, ...cells.map((src, i) => {
     const light = (Math.floor(i / 4) + i) % 2 === 0;
-    return h('div', { style: { background: light ? 'var(--sq-light)' : 'var(--sq-dark)' } }, img(t, i < 4 ? 'b' : 'w'));
+    return h('div', { style: { background: light ? 'var(--sq-light)' : 'var(--sq-dark)' } }, h('img', { src, alt: '' }));
   }));
-  const game = (k: GameKind, icon: string, desc: string) => h('div', { class: 'card col' },
-    h('div', { class: 'gamecard' }, h('div', { class: 'ic' }, img(icon, 'w')), h('div', null, h('h2', { style: { margin: 0 } }, GAME_NAMES[k]), h('div', { class: 'muted small' }, desc))),
+  const game = (k: AnyKind, _icon: string, desc: string) => h('div', { class: 'card col' },
+    h('div', { class: 'gamecard' }, h('div', { class: 'ic' }, h('img', { src: kindIconSrc(k), alt: '' })), h('div', null, h('h2', { style: { margin: 0 } }, GAME_NAMES[k]), h('div', { class: 'muted small' }, desc))),
     h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go(`/jogar/${k}`) }, 'Jogar'),
       online ? h('button', { class: 'btn', onclick: () => go(`/online/${k}`) }, 'Online') : null,
       h('button', { class: 'btn ghost', onclick: () => go(`/aprender/${k}`) }, 'Aprender')));
@@ -44,21 +49,21 @@ export function homePage(): Page {
     cta,
     h('div', { class: 'hero' }, h('div', null,
       h('h1', null, 'Jogos de tabuleiro para jogar, aprender e competir.'),
-      h('p', { class: 'muted', style: { fontSize: '18px' } }, 'Desafie amigos por nome de sala, encontre adversários na lista de espera, suba no ranking global e aprenda do zero com lições interativas.'),
-      h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go('/jogar/chess') }, 'Jogar xadrez'), h('button', { class: 'btn warn', onclick: () => go('/jogar/checkers') }, 'Jogar damas'))), art),
-    h('div', { class: 'grid', style: { gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))' } },
+      h('p', { class: 'muted', style: { fontSize: '18px' } }, 'Xadrez, damas, Ludo, gamão, dominó, trilha e Resta Um. Desafie amigos por nome de sala, encontre adversários na lista de espera, suba no ranking global e aprenda do zero com lições interativas.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => document.querySelector('.games')?.scrollIntoView({ behavior: 'smooth' }) }, 'Escolher um jogo'), h('button', { class: 'btn warn', onclick: () => go('/aprender/chess') }, 'Aprender a jogar'))), art),
+    h('div', { class: 'grid games', style: { gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))' } },
       game('chess', 'n', 'Regras oficiais FIDE, relógio configurável com acréscimo por captura.'),
       game('checkers', 'K', 'Regra brasileira: dama voadora, captura obrigatória e lei da maioria.'),
-      h('div', { class: 'card col', style: { opacity: .7 } }, h('h3', null, 'Mais jogos em breve'), h('p', { class: 'muted', style: { margin: 0 } }, 'A plataforma foi feita para receber novos jogos de tabuleiro.'))),
+      ...(['ludo', 'backgammon', 'domino', 'morris', 'peg'] as const).map(k => game(k, '', TDESC[k]))),
     h('div', { class: 'grid', style: { marginTop: '16px' } },
       h('div', { class: 'card click', onclick: () => go('/ranking/chess') }, h('h3', null, 'Ranking'), h('div', { class: 'muted small' }, 'Os melhores jogadores e estatísticas globais.')),
       h('div', { class: 'card click', onclick: () => go('/regras/chess') }, h('h3', null, 'Regras'), h('div', { class: 'muted small' }, 'Catálogo completo das regras de cada jogo.')),
       h('div', { class: 'card click', onclick: () => go('/glossario') }, h('h3', null, 'Glossário'), h('div', { class: 'muted small' }, 'Os termos que todo jogador precisa conhecer.')),
       h('div', { class: 'card click', onclick: () => go('/aprender/chess') }, h('h3', null, 'Aprender'), h('div', { class: 'muted small' }, 'Lições interativas com o Tito, o peãozinho.')),
-      h('div', { class: 'card click', onclick: () => go('/conquistas') }, h('h3', null, 'Conquistas'), h('div', { class: 'muted small' }, `${ACHIEVEMENTS.length} medalhas para colecionar no xadrez e nas damas.`)))) };
+      h('div', { class: 'card click', onclick: () => go('/conquistas') }, h('h3', null, 'Conquistas'), h('div', { class: 'muted small' }, `${ACHIEVEMENTS.length} medalhas para colecionar em 7 jogos.`)))) };
 }
 
-export function achievementsPage(kind: GameKind): Page {
+export function achievementsPage(kind: AnyKind): Page {
   const list = h('div', { class: 'ach-grid' });
   const head = h('div');
   const paint = () => {
@@ -74,12 +79,12 @@ export function achievementsPage(kind: GameKind): Page {
   paint();
   syncAchievements().then(paint);
   return { el: h('div', { class: 'page', style: { maxWidth: '900px' } },
-    h('div', { class: 'tabs' }, ...(['chess', 'checkers'] as const).map(k => h('button', { class: 'chip' + (k === kind ? ' on' : ''), onclick: () => go('/conquistas/' + k) }, GAME_NAMES[k]))),
+    kindTabs(kind, '/conquistas/'),
     h('h1', null, `Conquistas · ${GAME_NAMES[kind]}`), head, list) };
 }
 
 export function glossaryPage(): Page {
-  let filter: 'all' | GameKind = 'all';
+  let filter: 'all' | AnyKind = 'all';
   let q = '';
   const list = h('dl', { class: 'gloss' });
   const paint = () => {
@@ -87,29 +92,37 @@ export function glossaryPage(): Page {
     const items = GLOSSARY.filter(t => (filter === 'all' || t.games.includes(filter)) && (!q || norm(t.term + ' ' + t.def).includes(norm(q)))).sort((a, b) => a.term.localeCompare(b.term, 'pt-BR'));
     list.replaceChildren(...items.flatMap(t => [h('dt', null, t.term, ' ', ...t.games.map(g => h('span', { class: 'tag', style: { marginLeft: '4px' } }, GAME_NAMES[g]))), h('dd', null, t.def)]));
     if (!items.length) list.append(h('div', { class: 'empty' }, 'Nenhum termo encontrado.'));
-    tabs.querySelectorAll('.chip').forEach((c, i) => c.classList.toggle('on', ['all', 'chess', 'checkers'][i] === filter));
+    tabs.querySelectorAll('.chip').forEach((c, i) => c.classList.toggle('on', ['all', ...ALL_KINDS][i] === filter));
   };
-  const tabs = h('div', { class: 'chips' }, ...(['all', 'chess', 'checkers'] as const).map(k => h('button', { class: 'chip', onclick: () => { filter = k; paint(); } }, k === 'all' ? 'Todos' : GAME_NAMES[k])));
+  const tabs = h('div', { class: 'chips' }, ...(['all', ...ALL_KINDS] as const).map(k => h('button', { class: 'chip', onclick: () => { filter = k; paint(); } }, k === 'all' ? 'Todos' : GAME_NAMES[k])));
   const search = h('input', { placeholder: 'Buscar termo…', oninput: (e: Event) => { q = (e.target as HTMLInputElement).value; paint(); }, style: { flex: 1, minWidth: '200px' } });
   paint();
   return { el: h('div', { class: 'page', style: { maxWidth: '820px' } }, h('h1', null, 'Glossário'), h('div', { class: 'row' }, search, tabs), h('div', { class: 'card', style: { marginTop: '16px' } }, list)) };
 }
 
-export function rulesPage(kind: GameKind): Page {
+export function rulesPage(kind: AnyKind): Page {
   const r = RULES[kind];
   return { el: h('div', { class: 'page rules', style: { maxWidth: '820px' } },
-    h('div', { class: 'tabs' }, ...(['chess', 'checkers'] as const).map(k => h('button', { class: 'chip' + (k === kind ? ' on' : ''), onclick: () => go('/regras/' + k) }, GAME_NAMES[k]))),
+    kindTabs(kind, '/regras/'),
     h('h1', null, `Regras: ${GAME_NAMES[kind]}`), h('p', { class: 'muted' }, r.intro),
     ...r.sections.map(s => h('div', { class: 'card', style: { marginBottom: '12px' } }, h('h3', { style: { marginTop: 0 } }, s.title), h('ul', null, ...s.items.map(i => h('li', null, i))))),
-    h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go('/aprender/' + kind) }, 'Praticar nas lições'), h('button', { class: 'btn ghost', onclick: () => go('/glossario') }, 'Ver glossário'))) };
+    h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go('/jogar/' + kind) }, 'Jogar'), h('button', { class: 'btn', onclick: () => go('/aprender/' + kind) }, 'Praticar nas lições'), h('button', { class: 'btn ghost', onclick: () => go('/glossario') }, 'Ver glossário'))) };
 }
 
 export const doneLessons = (k: GameKind): string[] => JSON.parse(localStorage.getItem('tab.lessons.' + k) || '[]');
-export function learnPage(kind: GameKind): Page {
+export function learnPage(kind: AnyKind): Page {
+  if (isTKind(kind)) {
+    const t = tLearnList(kind);
+    return { el: h('div', { class: 'page', style: { maxWidth: '760px' } }, kindTabs(kind, '/aprender/'),
+      h('div', { class: 'coach', style: { marginBottom: '18px' } }, h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Tito' }),
+        h('div', { class: 'bubble' }, `Vamos aprender ${GAME_NAMES[kind]} na prática! Você já concluiu ${t.done.length} de ${t.ls.length} lições.`)),
+      h('div', { class: 'progress', style: { marginBottom: '18px' } }, h('div', { style: { width: `${(t.done.length / t.ls.length) * 100}%` } })), t.el) };
+  }
+  if (!isKind(kind)) return homePage();
   const done = doneLessons(kind);
   const ls = LESSONS[kind];
   return { el: h('div', { class: 'page', style: { maxWidth: '760px' } },
-    h('div', { class: 'tabs' }, ...(['chess', 'checkers'] as const).map(k => h('button', { class: 'chip' + (k === kind ? ' on' : ''), onclick: () => go('/aprender/' + k) }, GAME_NAMES[k]))),
+    kindTabs(kind, '/aprender/'),
     h('div', { class: 'coach', style: { marginBottom: '18px' } }, h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Tito' }),
       h('div', { class: 'bubble' }, `Oi, eu sou o Tito! Vamos aprender ${GAME_NAMES[kind].toLowerCase()} passo a passo. Você já concluiu ${done.length} de ${ls.length} lições.`)),
     h('div', { class: 'progress', style: { marginBottom: '18px' } }, h('div', { style: { width: `${(done.length / ls.length) * 100}%` } })),

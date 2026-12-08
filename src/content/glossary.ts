@@ -1,5 +1,26 @@
-export interface Term { term: string; games: ('chess' | 'checkers')[]; def: string }
+import type { AnyKind } from '../game/factory';
+export interface Term { term: string; games: AnyKind[]; def: string }
 export const GLOSSARY: Term[] = [
+  { term: 'Base', games: ['ludo'], def: 'No Ludo, o quadrado colorido onde os peões começam. Só se sai dela tirando 6.' },
+  { term: 'Casa segura', games: ['ludo'], def: 'No Ludo, as casas com estrela e as de saída: um peão parado nelas não pode ser capturado.' },
+  { term: 'Reta final', games: ['ludo'], def: 'No Ludo, o corredor colorido que leva até a casa. Só os peões daquela cor entram nele.' },
+  { term: 'Ponta', games: ['backgammon'], def: 'Cada um dos 24 triângulos do gamão. Também se diz "ponto".' },
+  { term: 'Blot', games: ['backgammon'], def: 'No gamão, uma pedra sozinha numa ponta. Pode ser acertada e mandada para a barra.' },
+  { term: 'Barra', games: ['backgammon'], def: 'A faixa no meio do tabuleiro de gamão, para onde vão as pedras acertadas. Elas precisam reentrar antes de qualquer outro lance.' },
+  { term: 'Dobradinha', games: ['backgammon', 'ludo'], def: 'Dois dados com o mesmo valor. No gamão vale quatro movimentos.' },
+  { term: 'Gamão (vitória)', games: ['backgammon'], def: 'Vencer antes de o adversário retirar qualquer pedra. Vale 2 pontos; com pedra dele na barra ou na sua casa, é backgammon e vale 3.' },
+  { term: 'Retirar pedras', games: ['backgammon'], def: 'Tirar pedras do tabuleiro depois que todas as 15 chegaram à sua casa. Quem retirar todas primeiro vence.' },
+  { term: 'Carroça', games: ['domino'], def: 'Pedra de dominó com os dois lados iguais, como 6|6 (a carroça de seis).' },
+  { term: 'Bater', games: ['domino'], def: 'Jogar a última pedra da mão e vencer a rodada.' },
+  { term: 'Monte (dorme)', games: ['domino'], def: 'As pedras que sobram viradas para baixo e de onde se compra quando nenhuma pedra serve.' },
+  { term: 'Jogo trancado', games: ['domino'], def: 'Quando ninguém consegue jogar nem comprar. Vence quem tiver menos pontos na mão.' },
+  { term: 'Pontas', games: ['domino'], def: 'Os dois números livres nas extremidades da fila de pedras na mesa.' },
+  { term: 'Trilha (moinho)', games: ['morris'], def: 'Três peças da mesma cor em linha. Formar uma trilha permite remover uma peça do adversário.' },
+  { term: 'Voar', games: ['morris'], def: 'Na trilha, quem tem só 3 peças pode mover uma delas para qualquer ponto vazio.' },
+  { term: 'Trilha dupla', games: ['morris'], def: 'Posição em que uma peça abre uma trilha e fecha outra a cada movimento, removendo peças a cada lance.' },
+  { term: 'Pino', games: ['peg'], def: 'Cada peça do Resta Um.' },
+  { term: 'Salto', games: ['peg', 'checkers'], def: 'Passar por cima de uma peça vizinha para a casa vazia seguinte. No Resta Um e nas damas, a peça saltada é retirada.' },
+  { term: 'Tabuleiro inglês', games: ['peg'], def: 'O tabuleiro de Resta Um em forma de cruz com 33 casas, o mais comum no Brasil.' },
   { term: 'Abertura', games: ['chess', 'checkers'], def: 'Fase inicial da partida, em que os jogadores desenvolvem as peças. Muitas aberturas têm nome, como a Defesa Siciliana no xadrez.' },
   { term: 'Acréscimo (incremento)', games: ['chess', 'checkers'], def: 'Tempo somado ao relógio de um jogador depois de cada lance. Em "5+3", cada lance devolve 3 segundos.' },
   { term: 'Acréscimo por captura', games: ['chess'], def: 'Regra opcional desta plataforma: segundos extras ganhos sempre que você captura uma peça. Premia o jogo agressivo.' },
