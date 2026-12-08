@@ -1,6 +1,7 @@
 import { h, toast } from '../ui/dom';
 import type { Color, GameKind, MoveInfo } from '../games/types';
-import { GAME_NAMES, makeEngine } from '../game/factory';
+import { GAME_NAMES, makeEngine, type AnyKind } from '../game/factory';
+import { isTKind } from '../tgames/types';
 import { GameScreen, askPromotion, resultText } from '../game/screen';
 import { tcLabel } from '../game/timecontrol';
 import { tcFromQuery, loadTc } from './setup';
@@ -26,9 +27,11 @@ export function ensureNick(): Promise<void> {
   });
 }
 
-export function lobbyPage(kind: GameKind, q: URLSearchParams): Page {
+export const matchPath = (kind: AnyKind, id: string) => (isTKind(kind) ? `/online/mesa/${id}` : `/online/partida/${id}`);
+export function lobbyPage(kind: AnyKind, q: URLSearchParams): Page {
   if (!online) return notConfigured();
-  const tc = q.has('base') ? tcFromQuery(q) : loadTc(kind);
+  const tk = isTKind(kind);
+  const tc = tk ? { base: 0, inc: 0, cap: 0 } : q.has('base') ? tcFromQuery(q) : loadTc(kind as GameKind);
   const color = (q.get('color') as Color | 'random') || 'random';
   const list = h('div', { class: 'col' }, h('div', { class: 'empty' }, 'Carregando…'));
   const room = h('input', { placeholder: 'ex.: sala-do-joao', maxlength: 40 });
@@ -36,9 +39,9 @@ export function lobbyPage(kind: GameKind, q: URLSearchParams): Page {
   let myWaiting: string | null = null;
   const busy = (b: HTMLButtonElement, fn: () => Promise<void>) => async () => { b.disabled = true; try { await fn(); } catch (e: any) { toast(e.message || 'Erro'); } finally { b.disabled = false; } };
   const roomBtn = h('button', { class: 'btn' }, 'Entrar / criar sala');
-  roomBtn.onclick = busy(roomBtn, async () => { await ensureNick(); const id = await net.joinByRoom(kind, room.value, tc, color); go(`/online/partida/${id}`); });
+  roomBtn.onclick = busy(roomBtn, async () => { await ensureNick(); const id = await net.joinByRoom(kind, room.value, tc, color); go(matchPath(kind, id)); });
   const waitBtn = h('button', { class: 'btn ok' }, 'Aguardar oponente');
-  waitBtn.onclick = busy(waitBtn, async () => { await ensureNick(); myWaiting = await net.createGame(kind, tc, { public: true, color }); go(`/online/partida/${myWaiting}`); });
+  waitBtn.onclick = busy(waitBtn, async () => { await ensureNick(); myWaiting = await net.createGame(kind, tc, { public: true, color }); go(matchPath(kind, myWaiting)); });
 
   (async () => {
     try {
@@ -48,9 +51,9 @@ export function lobbyPage(kind: GameKind, q: URLSearchParams): Page {
           const host = (g.players as any).host as net.PlayerInfo;
           const mine = g.hostUid === u.uid;
           const b = h('button', { class: 'btn sm ' + (mine ? 'ghost' : 'ok') }, mine ? 'Abrir' : 'Jogar');
-          b.onclick = busy(b, async () => { if (!mine) { await ensureNick(); await net.joinGame(g.id); } go(`/online/partida/${g.id}`); });
+          b.onclick = busy(b, async () => { if (!mine) { await ensureNick(); await net.joinGame(g.id); } go(matchPath(kind, g.id)); });
           return h('div', { class: 'card row' }, h('div', null, h('div', { class: 'pname' }, host?.name ?? 'Jogador', ' ', h('span', { class: 'tag' }, String(host?.rating ?? 1200))),
-            h('div', { class: 'small muted' }, tcLabel(g.tc), ' · ', g.hostColor === 'random' ? 'cores sorteadas' : g.hostColor === 'w' ? 'ele joga de brancas' : 'ele joga de pretas')), h('div', { class: 'spacer' }), b);
+            h('div', { class: 'small muted' }, tk ? 'lugares sorteados' : [tcLabel(g.tc), ' · ', g.hostColor === 'random' ? 'cores sorteadas' : g.hostColor === 'w' ? 'ele joga de brancas' : 'ele joga de pretas'].join(''))), h('div', { class: 'spacer' }), b);
         }) : [h('div', { class: 'empty' }, 'Ninguém aguardando agora. Clique em "Aguardar oponente" para aparecer aqui.')]));
       }, e => list.replaceChildren(h('div', { class: 'empty' }, 'Erro ao carregar: ' + e.message)));
     } catch (e: any) { list.replaceChildren(h('div', { class: 'empty' }, 'Não foi possível conectar: ' + e.message)); }
@@ -59,7 +62,7 @@ export function lobbyPage(kind: GameKind, q: URLSearchParams): Page {
   return {
     el: h('div', { class: 'page', style: { maxWidth: '820px' } },
       h('h1', null, `${GAME_NAMES[kind]} online`),
-      h('p', { class: 'muted' }, 'Tempo: ', h('b', null, tcLabel(tc)), ' · ', h('a', { href: `#/jogar/${kind}` }, 'alterar')),
+      tk ? h('p', { class: 'muted' }, kind === 'ludo' ? 'Partidas online de Ludo são para 2 jogadores (Vermelho contra Amarelo). Vale ranking!' : 'Partidas online valem ranking e conquistas.') : h('p', { class: 'muted' }, 'Tempo: ', h('b', null, tcLabel(tc)), ' · ', h('a', { href: `#/jogar/${kind}` }, 'alterar')),
       h('div', { class: 'grid', style: { gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' } },
         h('div', { class: 'card col' }, h('h3', null, 'Sala por nome'), h('p', { class: 'muted small', style: { margin: 0 } }, 'Combine um nome com seu amigo. Quem entrar primeiro cria a sala; o segundo entra direto.'), room, roomBtn),
         h('div', { class: 'card col' }, h('h3', null, 'Lista de espera'), h('p', { class: 'muted small', style: { margin: 0 } }, 'Apareça na lista pública para qualquer pessoa desafiar você, ou escolha alguém abaixo.'), waitBtn)),
@@ -95,14 +98,14 @@ export function onlineMatchPage(id: string): Page {
   });
   function build(doc: GameDoc) {
     myColor = doc.players.w?.uid === uid ? 'w' : doc.players.b?.uid === uid ? 'b' : null;
-    e = makeEngine(doc.game); seen = 0;
+    e = makeEngine(doc.game as GameKind); seen = 0;
     scr?.destroy();
-    scr = new GameScreen(doc.game, myColor ?? 'w', `${GAME_NAMES[doc.game]} online`);
+    scr = new GameScreen(doc.game as GameKind, myColor ?? 'w', `${GAME_NAMES[doc.game]} online`);
     scr.board.onMove = async (from, to) => {
       if (!g || g.status !== 'active' || e.turn() !== myColor) return;
       let promo: string | undefined;
       if (e.isPromotion(from, to)) promo = await askPromotion(myColor!);
-      const probe = makeEngine(doc.game); for (const m of g.moves) probe.applyNotation(m);
+      const probe = makeEngine(doc.game as GameKind); for (const m of g.moves) probe.applyNotation(m);
       const info = probe.move(from, to, promo);
       if (!info) return;
       // otimista
@@ -112,15 +115,16 @@ export function onlineMatchPage(id: string): Page {
       try { await net.submitMove(id, info.notation); } catch (err: any) { toast(err.message || 'Falha ao enviar lance'); rebuildEngine(g); }
     };
     holder.replaceChildren(scr.root);
-    startMusic(doc.game);
+    startMusic(doc.game as GameKind);
   }
   function rebuildEngine(doc: GameDoc) {
-    e = makeEngine(doc.game); lastInfo = null;
+    e = makeEngine(doc.game as GameKind); lastInfo = null;
     for (const m of doc.moves) lastInfo = e.applyNotation(m);
     seen = doc.moves.length;
     scr!.render(e, { last: lastInfo, interactive: doc.status === 'active' && myColor ? [myColor] : [] });
   }
   function update(doc: GameDoc) {
+    if (isTKind(doc.game)) { go(`/online/mesa/${id}`); return; }
     const needBuild = !scr || (g?.status === 'waiting' && doc.status === 'active');
     const first = !g;
     const justFinished = !!g && g.status !== 'finished' && doc.status === 'finished';
@@ -166,7 +170,7 @@ export function onlineMatchPage(id: string): Page {
       }
     } else if (doc.result) {
       const d = (doc as any).delta?.[uid];
-      s.setBanner(resultText(doc.game, doc.result.winner, doc.result.reason) + (typeof d === 'number' ? ` Rating ${d >= 0 ? '+' : ''}${d}.` : ''), 'ok');
+      s.setBanner(resultText(doc.game as GameKind, doc.result.winner, doc.result.reason) + (typeof d === 'number' ? ` Rating ${d >= 0 ? '+' : ''}${d}.` : ''), 'ok');
       s.actions.append(h('button', { class: 'btn ok sm', onclick: () => go(`/online/${doc.game}?base=${doc.tc.base}&inc=${doc.tc.inc}&cap=${doc.tc.cap}`) }, 'Jogar de novo'), h('button', { class: 'btn ghost sm', onclick: () => go('/ranking/' + doc.game) }, 'Ranking'));
       if (myColor && !doc.rated?.[uid]) net.applyRating(doc).catch(err => console.warn(err));
       if (justFinished) {

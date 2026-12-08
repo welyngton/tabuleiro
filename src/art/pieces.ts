@@ -137,7 +137,7 @@ export function pieceSVG(type: string, color: 'w' | 'b', size = 128): string {
   if (type === 'm' || type === 'K') return checkerSVG(type === 'K', color, size);
   return chessSVG(type, pal, size);
 }
-export const svgDataUri = (svg: string) => 'data:image/svg+xml;base64,' + btoa(svg);
+export const svgDataUri = (svg: string) => 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
 export const pieceKey = (type: string, color: string) => `piece-${color}-${type}`;
 
 /** Mascote original: um peãozinho sorridente ("Tito") */

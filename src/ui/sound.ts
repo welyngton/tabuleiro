@@ -1,3 +1,4 @@
+import { AFRICAN, type AfKind, type TKind } from '../tgames/types';
 /**
  * Áudio sintetizado com Web Audio (sem arquivos externos).
  * - O contexto é destravado no primeiro toque/clique, para não haver atraso.
@@ -77,7 +78,29 @@ export const sfx = {
   draw: () => play((c, o, t) => { [523, 659, 587].forEach((f, i) => osc(c, o, t + 0.15 + i * 0.16, 'triangle', f, f, 0.13, 0.3, 0.01)); }),
   success: () => play((c, o, t) => { [784, 1047].forEach((f, i) => osc(c, o, t + i * 0.1, 'triangle', f, f, 0.14, 0.28, 0.01)); }),
   error: () => play((c, o, t) => { osc(c, o, t, 'triangle', 220, 180, 0.14, 0.22, 0.01); }),
+  /** dados chacoalhando e quicando na mesa */
+  dice: (d = 0) => play((c, o, t) => {
+    for (let i = 0; i < 7; i++) { const tt = t + i * 0.045 + Math.random() * 0.02; burst(c, o, tt, 'bandpass', 2200 + Math.random() * 1800, 3, 0.32 - i * 0.03, 0.025); osc(c, o, tt, 'sine', 700 + Math.random() * 300, 400, 0.08, 0.03); }
+    tok(c, o, t + 0.36, 1.4, 0.6); tok(c, o, t + 0.46, 1.6, 0.35);
+  }, d),
+  /** pedra de dominó: estalo seco de osso/resina */
+  tile: (d = 0) => play((c, o, t) => { osc(c, o, t, 'triangle', 1500, 900, 0.22, 0.05); burst(c, o, t, 'bandpass', 4200, 4, 0.5, 0.03); osc(c, o, t, 'sine', 260, 120, 0.35, 0.07); }, d),
+  /** pino: "plic" de bolinha de vidro */
+  peg: (d = 0) => play((c, o, t) => { osc(c, o, t, 'sine', 1900, 1300, 0.22, 0.07); osc(c, o, t + 0.005, 'sine', 3100, 2700, 0.07, 0.05); burst(c, o, t, 'highpass', 6000, 0.7, 0.12, 0.015); }, d),
+  /** peça removida/comida em jogos sem captura direta */
+  remove: (d = 0) => play((c, o, t) => { osc(c, o, t, 'triangle', 600, 180, 0.18, 0.22); burst(c, o, t, 'bandpass', 1400, 1, 0.18, 0.12); }, d),
+  /** peão andando casa a casa */
+  hop: (n: number, d = 0) => play((c, o, t) => { for (let i = 0; i < Math.min(n, 12); i++) tok(c, o, t + i * 0.09, 1.3 + i * 0.03, 0.45); }, d),
   star: () => play((c, o, t) => { tok(c, o, t, 1, 0.7); osc(c, o, t + 0.03, 'sine', 1568, 1568, 0.08, 0.18, 0.005); }),
+  /** pedra de Go batendo na madeira (clack seco); com captura, as pedras retiradas tilintam */
+  stone: (cap = false, d = 0) => play((c, o, t) => {
+    osc(c, o, t, 'sine', 1150, 700, 0.3, 0.04); burst(c, o, t, 'bandpass', 2600, 6, 0.55, 0.02); osc(c, o, t, 'sine', 210, 120, 0.25, 0.09);
+    if (cap) for (let i = 0; i < 3; i++) { osc(c, o, t + 0.16 + i * 0.07, 'sine', 2400 - i * 200, 2000, 0.07, 0.05); burst(c, o, t + 0.16 + i * 0.07, 'highpass', 5000, 1, 0.1, 0.02); }
+  }, d),
+  /** tiro na água */
+  splash: (d = 0) => play((c, o, t) => { osc(c, o, t, 'sine', 900, 300, 0.12, 0.12); burst(c, o, t + 0.12, 'lowpass', 900, 0.7, 0.4, 0.35); burst(c, o, t + 0.14, 'bandpass', 3000, 0.8, 0.15, 0.25); }, d),
+  /** acerto: explosão grave */
+  boom: (big = false, d = 0) => play((c, o, t) => { osc(c, o, t, 'sine', 900, 300, 0.12, 0.12); osc(c, o, t + 0.12, 'sine', 120, 40, 0.6, big ? 0.9 : 0.5); burst(c, o, t + 0.12, 'lowpass', 600, 0.7, 0.7, big ? 0.8 : 0.45); burst(c, o, t + 0.12, 'bandpass', 1800, 1, 0.25, 0.2); }, d),
 };
 /** toca o som do lance; `delayMs` sincroniza com a animação da peça chegando */
 export function moveSound(info: { captures: string[]; promotion?: string }, check: boolean, delayMs = 0) {
@@ -90,14 +113,34 @@ export function moveSound(info: { captures: string[]; promotion?: string }, chec
 // ---------- música ----------
 type Track = { bpm: number; chords: number[][]; bass: number[]; pattern: number[]; wave: OscillatorType; decay: number; pad: number };
 const N = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
-const TRACKS: Record<'chess' | 'checkers', Track> = {
+const TRACKS: Record<Exclude<MusicKind, 'home'>, Track> = {
   // xadrez: calma e pensativa, Lá menor (Am – F – C – G)
   chess: { bpm: 76, chords: [[57, 60, 64, 69], [53, 57, 60, 65], [48, 52, 55, 60], [55, 59, 62, 67]], bass: [45, 41, 36, 43], pattern: [0, 2, 1, 3, 2, 1, 3, 2], wave: 'triangle', decay: 1.4, pad: 0.05 },
   // damas: leve e alegre, Ré maior (D – Bm – G – A), estilo marimba
   checkers: { bpm: 104, chords: [[62, 66, 69, 74], [59, 62, 66, 71], [55, 59, 62, 67], [57, 61, 64, 69]], bass: [50, 47, 43, 45], pattern: [0, 1, 2, 3, 2, 1, 2, 3], wave: 'sine', decay: 0.5, pad: 0.03 },
+  // ludo: festa de quintal, Dó maior saltitante (C – Am – F – G)
+  ludo: { bpm: 126, chords: [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]], bass: [48, 45, 41, 43], pattern: [0, 2, 1, 3, 0, 2, 3, 1], wave: 'square', decay: 0.22, pad: 0.02 },
+  // gamão: ar de bazar, Mi frígio (E – F – G – F)
+  backgammon: { bpm: 92, chords: [[64, 68, 71, 76], [65, 69, 72, 77], [67, 71, 74, 79], [65, 69, 72, 77]], bass: [40, 41, 43, 41], pattern: [0, 1, 2, 1, 3, 2, 1, 2], wave: 'triangle', decay: 0.7, pad: 0.04 },
+  // dominó: bossa de boteco, Sol maior com sétimas (Gmaj7 – Em7 – Am7 – D7)
+  domino: { bpm: 84, chords: [[55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 60]], bass: [43, 40, 45, 38], pattern: [0, 2, 3, 1, 2, 3, 1, 2], wave: 'sine', decay: 0.9, pad: 0.05 },
+  // trilha: medieval, Ré dórico (Dm – C – Dm – G)
+  morris: { bpm: 88, chords: [[62, 65, 69, 74], [60, 64, 67, 72], [62, 65, 69, 74], [55, 59, 62, 67]], bass: [38, 36, 38, 43], pattern: [0, 1, 2, 3, 2, 3, 1, 0], wave: 'triangle', decay: 1.0, pad: 0.04 },
+  // resta um: zen, pentatônica de Lá menor
+  peg: { bpm: 66, chords: [[57, 60, 64, 67], [55, 60, 62, 67], [53, 57, 60, 64], [55, 59, 62, 64]], bass: [45, 43, 41, 43], pattern: [0, 3, 1, 2, 3, 1, 2, 0], wave: 'sine', decay: 1.8, pad: 0.05 },
+  // jogo da velha: brincadeira de recreio, Fá maior (F – Dm – Bb – C)
+  tictactoe: { bpm: 132, chords: [[65, 69, 72, 77], [62, 65, 69, 74], [58, 62, 65, 70], [60, 64, 67, 72]], bass: [41, 38, 46, 36], pattern: [0, 2, 1, 2, 3, 2, 1, 2], wave: 'square', decay: 0.18, pad: 0.02 },
+  // xiangqi: pentatônica (modo gong em Ré), como um guzheng dedilhado
+  xiangqi: { bpm: 80, chords: [[62, 64, 66, 69], [64, 66, 69, 71], [59, 62, 64, 66], [57, 62, 64, 69]], bass: [38, 40, 35, 33], pattern: [0, 1, 2, 3, 2, 1, 3, 1], wave: 'triangle', decay: 1.1, pad: 0.03 },
+  // batalha naval: marcha em Ré menor (Dm – Bb – C – A)
+  battleship: { bpm: 112, chords: [[62, 65, 69, 74], [58, 62, 65, 70], [60, 64, 67, 72], [57, 61, 64, 69]], bass: [38, 34, 36, 33], pattern: [0, 0, 2, 1, 0, 0, 3, 2], wave: 'triangle', decay: 0.35, pad: 0.05 },
+  // go: contemplativo, escala "in" (Mi – Fá – Lá – Si – Dó), bem espaçado
+  go: { bpm: 58, chords: [[64, 65, 69, 71], [65, 69, 71, 72], [57, 64, 65, 69], [59, 64, 65, 71]], bass: [40, 41, 45, 47], pattern: [0, 2, 3, 1, 2, 0, 3, 2], wave: 'sine', decay: 2.2, pad: 0.04 },
+  // jogos africanos: marimba alegre, pentatônica maior de Sol (G – C – D – G)
+  ...Object.fromEntries(AFRICAN.map(k => [k, { bpm: 116, chords: [[55, 59, 62, 64], [60, 64, 67, 69], [62, 66, 69, 71], [55, 59, 62, 67]], bass: [43, 48, 50, 43], pattern: [0, 2, 1, 3, 2, 0, 3, 1], wave: 'sine' as OscillatorType, decay: 0.32, pad: 0.03 }])) as Record<AfKind, Track>,
 };
 let musicTimer: number | null = null;
-type MusicKind = 'chess' | 'checkers' | 'home';
+export type MusicKind = 'chess' | 'checkers' | 'home' | TKind;
 let pendingMusic: MusicKind | null = null;
 let playingKind: string | null = null;
 export function startMusic(kind: MusicKind) {

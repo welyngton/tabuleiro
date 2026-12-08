@@ -37,7 +37,7 @@ service cloud.firestore {
     // estatísticas globais (contadores)
     match /meta/{docId} {
       allow read: if true;
-      allow write: if signedIn() && docId.matches('stats_(chess|checkers)');
+      allow write: if signedIn() && docId.matches('stats_[a-z]{2,12}');
     }
   }
 }

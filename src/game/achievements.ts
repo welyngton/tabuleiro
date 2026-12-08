@@ -5,8 +5,11 @@ import type { Color, GameEngine, GameKind, MoveInfo } from '../games/types';
 import { auth, db, online } from '../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { LESSONS } from '../content/lessons';
+import type { AnyKind } from './factory';
+import { isTKind } from '../tgames/types';
+import { kindIconSrc } from '../tgames/meta';
 
-export interface Achievement { id: string; game: GameKind; title: string; desc: string; icon: string }
+export interface Achievement { id: string; game: AnyKind; title: string; desc: string; icon: string }
 export const ACHIEVEMENTS: Achievement[] = [
   // xadrez
   { id: 'c_first', game: 'chess', title: 'Estreia', desc: 'Termine sua primeira partida de xadrez.', icon: 'p' },
@@ -36,7 +39,71 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'd_online_win', game: 'checkers', title: 'Vitória online', desc: 'Vença uma partida online.', icon: 'm' },
   { id: 'd_online_5', game: 'checkers', title: 'Competidor', desc: 'Vença 5 partidas online.', icon: 'K' },
   { id: 'd_lessons', game: 'checkers', title: 'Aluno dedicado', desc: 'Conclua todas as lições de damas.', icon: 'm' },
+  // ludo
+  { id: 'l_first', game: 'ludo', title: 'Estreia', desc: 'Termine sua primeira partida de Ludo.', icon: '' },
+  { id: 'l_win_ai', game: 'ludo', title: 'Primeira vitória', desc: 'Vença o computador no Ludo.', icon: '' },
+  { id: 'l_win_hard', game: 'ludo', title: 'Rei da corrida', desc: 'Vença 3 computadores no nível Difícil.', icon: '' },
+  { id: 'l_capture', game: 'ludo', title: 'De volta pra base!', desc: 'Capture um peão adversário.', icon: '' },
+  { id: 'l_capture3', game: 'ludo', title: 'Implacável', desc: 'Capture 3 peões numa mesma partida.', icon: '' },
+  { id: 'l_online_win', game: 'ludo', title: 'Vitória online', desc: 'Vença uma partida de Ludo online.', icon: '' },
+  { id: 'l_lessons', game: 'ludo', title: 'Aluno dedicado', desc: 'Conclua todas as lições de Ludo.', icon: '' },
+  // gamão
+  { id: 'g_first', game: 'backgammon', title: 'Estreia', desc: 'Termine sua primeira partida de gamão.', icon: '' },
+  { id: 'g_win_ai', game: 'backgammon', title: 'Primeira vitória', desc: 'Vença o computador no gamão.', icon: '' },
+  { id: 'g_win_hard', game: 'backgammon', title: 'Mestre dos dados', desc: 'Vença o computador no nível Difícil.', icon: '' },
+  { id: 'g_hit', game: 'backgammon', title: 'Pedra na barra', desc: 'Acerte uma pedra solitária do adversário.', icon: '' },
+  { id: 'g_gammon', game: 'backgammon', title: 'Gamão!', desc: 'Vença antes de o adversário retirar qualquer pedra.', icon: '' },
+  { id: 'g_online_win', game: 'backgammon', title: 'Vitória online', desc: 'Vença uma partida de gamão online.', icon: '' },
+  { id: 'g_lessons', game: 'backgammon', title: 'Aluno dedicado', desc: 'Conclua todas as lições de gamão.', icon: '' },
+  // dominó
+  { id: 'o_first', game: 'domino', title: 'Estreia', desc: 'Termine sua primeira partida de dominó.', icon: '' },
+  { id: 'o_win_ai', game: 'domino', title: 'Bati!', desc: 'Vença o computador no dominó.', icon: '' },
+  { id: 'o_win_hard', game: 'domino', title: 'Mesa de bar', desc: 'Vença o computador no nível Difícil.', icon: '' },
+  { id: 'o_double', game: 'domino', title: 'Carroção', desc: 'Jogue a carroça de seis.', icon: '' },
+  { id: 'o_points', game: 'domino', title: 'Lavada', desc: 'Vença marcando 20 pontos ou mais.', icon: '' },
+  { id: 'o_online_win', game: 'domino', title: 'Vitória online', desc: 'Vença uma partida de dominó online.', icon: '' },
+  { id: 'o_lessons', game: 'domino', title: 'Aluno dedicado', desc: 'Conclua todas as lições de dominó.', icon: '' },
+  // trilha
+  { id: 't_first', game: 'morris', title: 'Estreia', desc: 'Termine sua primeira partida de trilha.', icon: '' },
+  { id: 't_win_ai', game: 'morris', title: 'Primeira vitória', desc: 'Vença o computador na trilha.', icon: '' },
+  { id: 't_win_hard', game: 'morris', title: 'Estrategista', desc: 'Vença o computador no nível Difícil.', icon: '' },
+  { id: 't_mill', game: 'morris', title: 'Trilha!', desc: 'Forme sua primeira trilha.', icon: '' },
+  { id: 't_flawless', game: 'morris', title: 'Muralha', desc: 'Vença perdendo no máximo 2 peças.', icon: '' },
+  { id: 't_online_win', game: 'morris', title: 'Vitória online', desc: 'Vença uma partida de trilha online.', icon: '' },
+  { id: 't_lessons', game: 'morris', title: 'Aluno dedicado', desc: 'Conclua todas as lições de trilha.', icon: '' },
+  // resta um
+  { id: 'r_first', game: 'peg', title: 'Estreia', desc: 'Termine sua primeira partida de Resta Um.', icon: '' },
+  { id: 'r_five', game: 'peg', title: 'Quase lá', desc: 'Termine com 5 pinos ou menos.', icon: '' },
+  { id: 'r_two', game: 'peg', title: 'Por um triz', desc: 'Termine com 2 pinos ou menos.', icon: '' },
+  { id: 'r_one', game: 'peg', title: 'Resta um!', desc: 'Termine com um único pino.', icon: '' },
+  { id: 'r_center', game: 'peg', title: 'Na mosca', desc: 'Termine com um único pino no centro.', icon: '' },
+  { id: 'r_fast', game: 'peg', title: 'Mente rápida', desc: 'Faça resta um em menos de 5 minutos.', icon: '' },
+  { id: 'r_lessons', game: 'peg', title: 'Aluno dedicado', desc: 'Conclua todas as lições de Resta Um.', icon: '' },
+  // ---- novos jogos ----
+  { id: 'v_draw_hard', game: 'tictactoe', title: 'Muralha', desc: 'Empate (ou vença!) contra o computador no nível Difícil.', icon: '' },
+  { id: 'x_check', game: 'xiangqi', title: 'Xeque no palácio', desc: 'Dê um xeque no general adversário.', icon: '' },
+  { id: 'x_cannon', game: 'xiangqi', title: 'Bala de canhão', desc: 'Capture uma peça com o canhão.', icon: '' },
+  { id: 'n_sink', game: 'battleship', title: 'Afundou!', desc: 'Afunde um navio inimigo.', icon: '' },
+  { id: 'n_flawless', game: 'battleship', title: 'Frota intacta', desc: 'Vença sem perder nenhum navio.', icon: '' },
+  { id: 'go_capture', game: 'go', title: 'Primeira captura', desc: 'Capture pedras adversárias no Go.', icon: '' },
+  { id: 'go_big', game: 'go', title: 'Tabuleiro grande', desc: 'Termine uma partida de Go no 19x19.', icon: '' },
+  { id: 'go_advanced', game: 'go', title: 'Estrategista', desc: 'Conclua as lições avançadas de Go.', icon: '' },
+  { id: 'bobail_lock', game: 'bobail', title: 'Encurralado', desc: 'Vença deixando o Bobail sem saída.', icon: '' },
+  { id: 'kharbaga_chain', game: 'kharbaga', title: 'Salto triplo', desc: 'Capture 3 peças numa única sequência.', icon: '' },
+  { id: 'gulugufe_chain', game: 'gulugufe', title: 'Voo da borboleta', desc: 'Capture 2 peças numa única sequência.', icon: '' },
+  { id: 'morabaraba_mill', game: 'morabaraba', title: 'Moinho', desc: 'Forme seu primeiro moinho.', icon: '' },
+  { id: 'dara_line', game: 'dara', title: 'Três certinho', desc: 'Forme uma linha de exatamente três.', icon: '' },
+  { id: 'af_explorer', game: 'bobail', title: 'Volta pela África', desc: 'Termine uma partida de cada um dos 10 jogos africanos.', icon: '' },
 ];
+const NEWK: [AnyKind, string, string][] = [['tictactoe', 'v_', 'Jogo da Velha'], ['xiangqi', 'x_', 'Xadrez Chinês'], ['battleship', 'n_', 'Batalha Naval'], ['go', 'go_', 'Go'],
+  ['bobail', 'bobail_', 'Bobail'], ['queah', 'queah_', 'Queah'], ['dara', 'dara_', 'Dara'], ['seega', 'seega_', 'Seega'], ['kharbaga', 'kharbaga_', 'Kharbaga'],
+  ['shisima', 'shisima_', 'Shisima'], ['yematatu', 'yematatu_', 'Yematatu'], ['morabaraba', 'morabaraba_', 'Morabaraba'], ['gulugufe', 'gulugufe_', 'Gulugufe'], ['yote', 'yote_', 'Yoté']];
+for (const [game, p, name] of NEWK) ACHIEVEMENTS.push(
+  { id: p + 'first', game, title: 'Estreia', desc: `Termine sua primeira partida de ${name}.`, icon: '' },
+  { id: p + 'win_ai', game, title: 'Primeira vitória', desc: `Vença o computador no ${name}.`, icon: '' },
+  { id: p + 'win_hard', game, title: 'Mestre das máquinas', desc: `Vença o computador no nível Difícil no ${name}.`, icon: '' },
+  { id: p + 'online_win', game, title: 'Vitória online', desc: `Vença uma partida online de ${name}.`, icon: '' },
+  { id: p + 'lessons', game, title: 'Aluno dedicado', desc: `Conclua todas as lições de ${name}.`, icon: '' });
 
 const KEY = 'tab.ach';
 export const unlocked = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
@@ -78,7 +145,7 @@ export function unlock(id: string) {
 }
 export function medal(a: Achievement, on: boolean, size = 64) {
   return h('div', { class: 'medal' + (on ? ' on' : ''), style: { width: size + 'px', height: size + 'px' } },
-    h('img', { src: svgDataUri(pieceSVG(a.icon, on ? 'w' : 'b', 96)), alt: '' }));
+    h('img', { src: isTKind(a.game) ? kindIconSrc(a.game, on) : svgDataUri(pieceSVG(a.icon, on ? 'w' : 'b', 96)), alt: '', style: isTKind(a.game) && !on ? { filter: 'grayscale(1) brightness(.6)' } : null }));
 }
 
 // ---------- gatilhos ----------
