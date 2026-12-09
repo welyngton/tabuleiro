@@ -11,7 +11,7 @@ export interface TStep {
   text: string; setup: () => any; goal: (prev: any, next: any, m: TMove) => boolean; success?: string;
   /** resposta automática do adversário (lições com sequência de lances) */
   reply?: (s: any) => TMove | null;
-  /** fala do Tito enquanto o adversário responde */
+  /** fala do Pino enquanto o adversário responde */
   hint?: (s: any) => string | null;
   /** se o lance for um erro típico, explica o porquê (texto) */
   wrong?: (prev: any, next: any, m: TMove) => string | false;

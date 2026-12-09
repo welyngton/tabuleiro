@@ -25,7 +25,7 @@ export function lessonPage(kind: GameKind, id: string): Page {
   let li = 0; // passo dentro de uma sequência (goal 'line')
   const boardEl = h('div', { class: 'board' });
   const view = new BoardView(boardEl);
-  const face = h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Tito' });
+  const face = h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Pino' });
   const bubble = h('div', { class: 'bubble' });
   const prog = h('div');
   const buttons = h('div', { class: 'row' });

@@ -89,7 +89,7 @@ export function tLessonPage(kind: TKind, id: string): Page {
   const scr = new TableScreen<any>(kind, `Lição ${idx + 1}: ${lesson.title}`, lesson.steps[0].setup());
   scr.view.setCtx({ me: 0 });
   let stepI = 0, s: any = null, locked = false;
-  const face = h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Tito' });
+  const face = h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Pino' });
   const bubble = h('div', { class: 'bubble' });
   const coach = h('div', { class: 'coach' }, face, bubble);
   scr.seatsEl.parentElement!.replaceWith(h('div', { class: 'card' }, coach));

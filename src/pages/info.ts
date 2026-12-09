@@ -8,6 +8,7 @@ import { isTKind, isAfrican, AFRICAN, type AfKind } from '../tgames/types';
 import { kindIconSrc, TDESC } from '../tgames/meta';
 import { tLearnList } from './tpages';
 import { pieceSVG, svgDataUri, mascotSVG } from '../art/pieces';
+import { heroArtSVG } from '../art/brand';
 import { LESSONS } from '../content/lessons';
 import { go, type Page } from './types';
 import { online, watchUser, googleLogin, GOOGLE_G, displayFirstName } from '../lib/firebase';
@@ -26,14 +27,10 @@ export const kindTabs = (cur: AnyKind, base: string, kinds: AnyKind[] = ALL_KIND
 const img = (t: string, c: 'w' | 'b', size = 96) => h('img', { src: svgDataUri(pieceSVG(t, c, size)), alt: '' });
 
 export function homePage(): Page {
-  const cells: string[] = [svgDataUri(pieceSVG('n', 'b', 96)), kindIconSrc('ludo'), svgDataUri(pieceSVG('K', 'b', 96)), kindIconSrc('domino'), kindIconSrc('backgammon'), svgDataUri(pieceSVG('q', 'w', 96)), kindIconSrc('peg'), kindIconSrc('morris')];
-  const art = h('div', { class: 'art' }, ...cells.map((src, i) => {
-    const light = (Math.floor(i / 4) + i) % 2 === 0;
-    return h('div', { style: { background: light ? 'var(--sq-light)' : 'var(--sq-dark)' } }, h('img', { src, alt: '' }));
-  }));
+  const art = h('div', { class: 'hero-art' }, h('img', { src: svgDataUri(heroArtSVG()), alt: 'Pino, o peãozinho, com peças de vários jogos numa mesa de feltro' }));
   const game = (k: AnyKind, _icon: string, desc: string) => h('div', { class: 'card col' },
     h('div', { class: 'gamecard' }, h('div', { class: 'ic' }, h('img', { src: kindIconSrc(k), alt: '' })), h('div', null, h('h2', { style: { margin: 0 } }, GAME_NAMES[k]), h('div', { class: 'muted small' }, desc))),
-    h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go(`/jogar/${k}`) }, 'Jogar'),
+    h('div', { class: 'row gbtns' }, h('button', { class: 'btn ok', onclick: () => go(`/jogar/${k}`) }, 'Jogar'),
       online ? h('button', { class: 'btn', onclick: () => go(`/online/${k}`) }, 'Online') : null,
       h('button', { class: 'btn ghost', onclick: () => go(`/aprender/${k}`) }, 'Aprender')));
   const cta = h('div');
@@ -75,7 +72,7 @@ export function homePage(): Page {
       h('div', { class: 'card click', onclick: () => go('/ranking/chess') }, h('h3', null, 'Ranking'), h('div', { class: 'muted small' }, 'Os melhores jogadores e estatísticas globais.')),
       h('div', { class: 'card click', onclick: () => go('/regras/chess') }, h('h3', null, 'Regras'), h('div', { class: 'muted small' }, 'Catálogo completo das regras de cada jogo.')),
       h('div', { class: 'card click', onclick: () => go('/glossario') }, h('h3', null, 'Glossário'), h('div', { class: 'muted small' }, 'Os termos que todo jogador precisa conhecer.')),
-      h('div', { class: 'card click', onclick: () => go('/aprender/chess') }, h('h3', null, 'Aprender'), h('div', { class: 'muted small' }, 'Lições interativas com o Tito, o peãozinho.')),
+      h('div', { class: 'card click', onclick: () => go('/aprender/chess') }, h('h3', null, 'Aprender'), h('div', { class: 'muted small' }, 'Lições interativas com o Pino, o peãozinho.')),
       h('div', { class: 'card click', onclick: () => go('/conquistas') }, h('h3', null, 'Conquistas'), h('div', { class: 'muted small' }, `${ACHIEVEMENTS.length} medalhas para colecionar em ${ALL_KINDS.length} jogos.`)))) };
 }
 
@@ -144,8 +141,8 @@ export function learnPage(kind: AnyKind): Page {
   if (isTKind(kind)) {
     const t = tLearnList(kind);
     return { el: h('div', { class: 'page', style: { maxWidth: '760px' } }, kindTabs(kind, '/aprender/'),
-      h('div', { class: 'coach', style: { marginBottom: '18px' } }, h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Tito' }),
-        h('div', { class: 'bubble' }, `Vamos aprender ${GAME_NAMES[kind]} na prática! Você já concluiu ${t.done.length} de ${t.ls.length} lições.`)),
+      h('div', { class: 'coach', style: { marginBottom: '18px' } }, h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Pino' }),
+        h('div', { class: 'bubble' }, `Oi, eu sou o Pino, o peãozinho! Vamos aprender ${GAME_NAMES[kind]} na prática! Você já concluiu ${t.done.length} de ${t.ls.length} lições.`)),
       h('div', { class: 'progress', style: { marginBottom: '18px' } }, h('div', { style: { width: `${(t.done.length / t.ls.length) * 100}%` } })), t.el) };
   }
   if (!isKind(kind)) return homePage();
@@ -153,8 +150,8 @@ export function learnPage(kind: AnyKind): Page {
   const ls = LESSONS[kind];
   return { el: h('div', { class: 'page', style: { maxWidth: '760px' } },
     kindTabs(kind, '/aprender/'),
-    h('div', { class: 'coach', style: { marginBottom: '18px' } }, h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Tito' }),
-      h('div', { class: 'bubble' }, `Oi, eu sou o Tito! Vamos aprender ${GAME_NAMES[kind].toLowerCase()} passo a passo. Você já concluiu ${done.length} de ${ls.length} lições.`)),
+    h('div', { class: 'coach', style: { marginBottom: '18px' } }, h('img', { class: 'face', src: svgDataUri(mascotSVG()), alt: 'Pino' }),
+      h('div', { class: 'bubble' }, `Oi, eu sou o Pino, o peãozinho! Vamos aprender ${GAME_NAMES[kind].toLowerCase()} passo a passo. Você já concluiu ${done.length} de ${ls.length} lições.`)),
     h('div', { class: 'progress', style: { marginBottom: '18px' } }, h('div', { style: { width: `${(done.length / ls.length) * 100}%` } })),
     (() => {
       const card = (l: typeof ls[number], i: number) => h('div', { class: 'card click lesson' + (done.includes(l.id) ? ' done' : '') + (l.advanced ? ' adv' : ''), onclick: () => go(`/aprender/${kind}/${l.id}`) },
@@ -185,7 +182,7 @@ export function africaPage(): Page {
       h('div', null, h('h2', { style: { margin: 0 } }, GAME_NAMES[k]), h('span', { class: 'af-from' }, AF_INFO[k].from))),
     h('div', { class: 'muted small' }, TDESC[k].replace(/^[^·]*·\s*/, '')),
     h('div', { class: 'small' }, AF_INFO[k].about),
-    h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go(`/jogar/${k}`) }, 'Jogar'),
+    h('div', { class: 'row gbtns four' }, h('button', { class: 'btn ok', onclick: () => go(`/jogar/${k}`) }, 'Jogar'),
       h('button', { class: 'btn ghost', onclick: () => go(`/aprender/${k}`) }, 'Aprender'),
       h('button', { class: 'btn ghost', onclick: () => go(`/regras/${k}`) }, 'Regras'),
       h('button', { class: 'btn ghost', onclick: () => go(`/historia/${k}`) }, 'História')));

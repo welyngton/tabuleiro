@@ -140,7 +140,7 @@ export function pieceSVG(type: string, color: 'w' | 'b', size = 128): string {
 export const svgDataUri = (svg: string) => 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
 export const pieceKey = (type: string, color: string) => `piece-${color}-${type}`;
 
-/** Mascote original: um peãozinho sorridente ("Tito") */
+/** Mascote original: um peãozinho sorridente ("Pino") */
 export function mascotSVG(mood: 'happy' | 'wow' | 'think' = 'happy') {
   const mouth = mood === 'wow' ? '<ellipse cx="50" cy="35" rx="3.5" ry="4.5" fill="#22303A"/>' : mood === 'think' ? '<path d="M45 35 h10" stroke="#22303A" stroke-width="3" stroke-linecap="round"/>' : '<path d="M44 32 Q50 39.5 56 32" stroke="#22303A" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
   const base = pieceSVG('p', 'w', 128).replace('</svg>', '');

@@ -1,3 +1,4 @@
+import { ludoIconSVG } from '../art/brand';
 import { h } from '../ui/dom';
 import { svgDataUri, pieceSVG } from '../art/pieces';
 import { ludoPawnSVG, dominoSVG, pegSVG, discSVG, dieSVG } from './art';
@@ -36,7 +37,7 @@ export function kindIconSrc(k: AnyKind, on = true): string {
   switch (k) {
     case 'chess': return svgDataUri(pieceSVG('n', on ? 'w' : 'b', 96));
     case 'checkers': return svgDataUri(pieceSVG('K', on ? 'w' : 'b', 96));
-    case 'ludo': return svgDataUri(ludoPawnSVG(on ? 0 : 3, 96));
+    case 'ludo': return svgDataUri(ludoIconSVG(96));
     case 'backgammon': return svgDataUri(dieSVG(5, 96));
     case 'domino': return svgDataUri(dominoSVG(6, 3));
     case 'morris': return svgDataUri(discSVG(on ? 'w' : 'b', 96));

@@ -98,3 +98,8 @@ html[data-theme] .toast { background: var(--ivory); color: #3a210c; }
 html[data-theme] .setup-foot { position: sticky; }
 html[data-theme] .chip:has(.chip-ic) { padding-left: 14px; background: var(--grain) 0 0 / 300px 150px, linear-gradient(180deg, #7a4a24, #5a3418); }
 html[data-theme] .chip.on:has(.chip-ic) { background: radial-gradient(ellipse at 50% 15%, rgba(255,255,255,.5), transparent 60%), linear-gradient(180deg, #f8d77e, #e7b34a 60%, #c99327); }
+/* barra do jogador: plaquinha de madeira com a ficha da cor do jogador */
+html[data-theme] .boardwrap > .player { background: linear-gradient(180deg, rgba(29,15,5,.5), rgba(29,15,5,.32)); border-radius: 14px; padding: 6px 8px 6px 6px; box-shadow: inset 0 0 0 2px rgba(255,214,150,.12); }
+html[data-theme] .avatar { border-radius: 50%; background: radial-gradient(circle at 40% 32%, #f6dcaa, #c99a55 70%, #a8783a); border: 2px solid #1d0f05; box-shadow: 0 3px 0 #1d0f05, inset 0 -3px 0 rgba(0,0,0,.15); }
+html[data-theme] .boardwrap > .player .clock { box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
+html[data-theme] .hero .art { display: none; }
