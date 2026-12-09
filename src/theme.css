@@ -1,0 +1,100 @@
+/* ===== Design system "mesa de jogos" =====
+   html[data-theme="wood"]  -> mesa de madeira
+   html[data-theme="felt"]  -> pano verde com moldura de madeira
+   Botões = peças de madeira, chips = pinos, seleção = dado de marfim. */
+html[data-theme] {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.09' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.08 0 0 0 0 0.02 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --fuzz: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0.05 0 0 0 0 0 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --maple: #e2b874; --maple-l: #f0cf95; --maple-d: #a8783a; --walnut: #5a3418; --walnut-d: #2e190a; --walnut-l: #7a4a24;
+  --sq-light: #eccb93; --sq-dark: #b07a43; --ivory: #fbf3e0; --ivory-d: #cdbb94; --brass: #e7b34a; --brass-d: #9c6f17;
+  --ok: #4fae5a; --ok-d: #2a6e33; --warn: #e7b34a; --warn-d: #9c6f17; --danger: #c8432f; --danger-d: #7d2214;
+  --primary: #e2b874; --primary-d: #8a5b26;
+  --radius: 14px;
+  font-family: 'Nunito', system-ui, sans-serif;
+}
+html[data-theme="wood"] {
+  --bg: #6b3f1d; --bg2: rgba(46,25,10,.55); --card: #4a2a12; --line: #2e190a; --text: #fdf1dc; --muted: #e0c49c;
+}
+html[data-theme="felt"] {
+  --bg: #1f6b3a; --bg2: rgba(8,40,20,.45); --card: #4a2a12; --line: #2e190a; --text: #fdf1dc; --muted: #d8c39f;
+}
+html[data-theme="wood"], html[data-theme="wood"] body {
+  background: var(--grain) 0 0 / 600px 300px, linear-gradient(90deg, #6b3f1d, #7d4a22 30%, #643a1a 55%, #7a4720 80%, #6b3f1d) fixed, #6b3f1d;
+}
+html[data-theme="felt"], html[data-theme="felt"] body {
+  background: var(--fuzz) 0 0 / 220px 220px, radial-gradient(ellipse at 50% 30%, #2f8a4d 0%, #1f6b3a 55%, #134a27 100%) fixed, #1f6b3a;
+}
+html[data-theme] a { color: var(--maple-l); }
+
+/* barra superior = régua de madeira escura */
+html[data-theme] .topbar { background: var(--grain) 0 0 / 600px 300px, linear-gradient(180deg, #4a2a12, #331b0a); border-bottom: 4px solid #1d0f05; box-shadow: 0 4px 0 rgba(0,0,0,.25); backdrop-filter: none; }
+html[data-theme] .nav a { color: #e9cfa6; }
+html[data-theme] .nav a.active, html[data-theme] .nav a:hover { color: #3a210c; background: linear-gradient(180deg, var(--maple-l), var(--maple)); box-shadow: 0 3px 0 var(--maple-d); }
+
+/* cartões = bandejas de madeira com borda entalhada */
+html[data-theme] .card, html[data-theme] .modal, html[data-theme] .celebrate-card, html[data-theme] .opt, html[data-theme] .setup-foot {
+  background: var(--grain) 0 0 / 600px 300px, linear-gradient(180deg, #5c3517, #45260f); border: 3px solid #1d0f05;
+  box-shadow: inset 0 0 0 3px rgba(255,214,150,.14), inset 0 2px 0 6px rgba(0,0,0,.12), 0 6px 0 #1d0f05, 0 10px 18px rgba(0,0,0,.28);
+}
+html[data-theme] .card.click:active { box-shadow: inset 0 0 0 3px rgba(255,214,150,.14), 0 2px 0 #1d0f05; }
+
+/* botões = peças de madeira torneada */
+html[data-theme] .btn {
+  color: #3a210c; border-radius: 16px; text-shadow: 0 1px 0 rgba(255,240,210,.6);
+  background: radial-gradient(ellipse at 50% 18%, rgba(255,255,255,.45), transparent 55%), var(--grain) 0 0 / 300px 150px, linear-gradient(180deg, var(--maple-l), var(--maple) 60%, #c99a55);
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 5px 0 var(--maple-d), 0 7px 10px rgba(0,0,0,.3);
+}
+html[data-theme] .btn:active { transform: translateY(4px); box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 1px 0 var(--maple-d); }
+html[data-theme] .btn.ok { color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.35); background: radial-gradient(ellipse at 50% 18%, rgba(255,255,255,.35), transparent 55%), var(--grain) 0 0 / 300px 150px, linear-gradient(180deg, #6cc576, #4fae5a 60%, #3d9147); box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 5px 0 var(--ok-d), 0 7px 10px rgba(0,0,0,.3); }
+html[data-theme] .btn.warn { color: #3a2600; background: radial-gradient(ellipse at 50% 18%, rgba(255,255,255,.55), transparent 55%), linear-gradient(180deg, #f8d77e, #e7b34a 60%, #c99327); box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 5px 0 var(--brass-d), 0 7px 10px rgba(0,0,0,.3); }
+html[data-theme] .btn.danger { color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.35); background: radial-gradient(ellipse at 50% 18%, rgba(255,255,255,.35), transparent 55%), var(--grain) 0 0 / 300px 150px, linear-gradient(180deg, #e0634d, #c8432f 60%, #a5321f); box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 5px 0 var(--danger-d), 0 7px 10px rgba(0,0,0,.3); }
+html[data-theme] .btn.ghost { color: #f3dcb6; text-shadow: none; background: var(--grain) 0 0 / 300px 150px, linear-gradient(180deg, #7a4a24, #5a3418); box-shadow: inset 0 -3px 0 rgba(0,0,0,.15), 0 5px 0 #2e190a, 0 7px 10px rgba(0,0,0,.3); }
+html[data-theme] .btn.ghost:active { box-shadow: 0 1px 0 #2e190a; }
+/* botão principal grande = dado de marfim com pontinhos */
+html[data-theme] .btn.big, html[data-theme] .cta .btn {
+  color: #3a210c; text-shadow: none; border-radius: 18px;
+  background: radial-gradient(circle at 14px 50%, #3a210c 4px, transparent 5px), radial-gradient(circle at calc(100% - 14px) 50%, #3a210c 4px, transparent 5px), linear-gradient(180deg, #fffaf0, var(--ivory) 60%, #eadcbc);
+  box-shadow: inset 0 -4px 0 rgba(120,90,40,.18), 0 6px 0 var(--ivory-d), 0 9px 14px rgba(0,0,0,.3); padding-left: 30px; padding-right: 30px;
+}
+
+/* chips = pinos de madeira; chip ligado = pino de latão */
+html[data-theme] .chip {
+  color: #f3dcb6; border-radius: 999px; padding-left: 14px;
+  background: radial-gradient(circle at 16px 50%, rgba(255,230,190,.55) 0 5px, rgba(0,0,0,.35) 6px 7px, transparent 8px), var(--grain) 0 0 / 300px 150px, linear-gradient(180deg, #7a4a24, #5a3418);
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), 0 4px 0 #2e190a; padding-left: 30px;
+}
+html[data-theme] .chip:hover { filter: brightness(1.1); }
+html[data-theme] .chip:active { box-shadow: 0 1px 0 #2e190a; }
+html[data-theme] .chip.on {
+  color: #3a210c;
+  background: radial-gradient(circle at 16px 50%, #fff6d8 0 3px, #c99327 4px 6px, rgba(0,0,0,.35) 7px 8px, transparent 9px), radial-gradient(ellipse at 50% 15%, rgba(255,255,255,.5), transparent 60%), linear-gradient(180deg, #f8d77e, #e7b34a 60%, #c99327);
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 4px 0 var(--brass-d);
+}
+
+/* superfícies internas = feltro/baixo-relevo */
+html[data-theme] .banner, html[data-theme] .bubble, html[data-theme] .custom-box, html[data-theme] .clock, html[data-theme] .avatar,
+html[data-theme] .gamecard .ic, html[data-theme] .progress, html[data-theme] .bar, html[data-theme] input, html[data-theme] select, html[data-theme] .export {
+  background: var(--fuzz) 0 0 / 220px 220px, linear-gradient(180deg, #1c5a31, #174d29); border-color: #1d0f05; box-shadow: inset 0 3px 6px rgba(0,0,0,.35);
+}
+html[data-theme] .clock.run { background: linear-gradient(180deg, #fffaf0, var(--ivory)); color: #3a210c; }
+html[data-theme] .tag { background: rgba(0,0,0,.25); border-color: rgba(255,214,150,.3); color: var(--muted); }
+
+/* tabuleiro = moldura de madeira grossa */
+html[data-theme] .boardwrap { padding: 16px; }
+html[data-theme] .boardwrap .board { border: 0; border-radius: 8px; background: #4a2a12;
+  box-shadow: 0 0 0 3px #1d0f05, 0 0 0 13px #5a3418, 0 0 0 16px #1d0f05, 0 19px 0 #1d0f05, 0 26px 26px rgba(0,0,0,.4); }
+html[data-theme] .hero .art { border: 10px solid #4a2a12; box-shadow: 0 0 0 3px #1d0f05, 0 8px 0 #1d0f05, 0 14px 24px rgba(0,0,0,.4); }
+
+/* opções de configuração */
+html[data-theme] .opt.on { border-color: var(--brass); background: var(--grain) 0 0 / 600px 300px, linear-gradient(180deg, #6e4520, #553214); box-shadow: inset 0 0 0 3px rgba(231,179,74,.5), 0 6px 0 var(--brass-d); }
+html[data-theme] .opt.on .opt-big { color: var(--brass); }
+html[data-theme] .step { background: radial-gradient(circle at 40% 30%, #f8d77e, #c99327); color: #3a210c; box-shadow: 0 3px 0 var(--brass-d); }
+html[data-theme] .lesson .num { background: radial-gradient(circle at 38% 30%, #fffaf0, #e6d6b0); color: #3a210c; border-color: #8a6a3a; }
+html[data-theme] .cta { background: var(--grain) 0 0 / 600px 300px, linear-gradient(120deg, #7a4a24, #a8783a); box-shadow: inset 0 0 0 3px rgba(255,214,150,.2), 0 6px 0 #2e190a; }
+html[data-theme] .cta p { color: #f6e3c2; }
+html[data-theme] .seat.on { border-color: var(--brass); background: rgba(231,179,74,.12); }
+html[data-theme] .modal-bg, html[data-theme] .celebrate { background: rgba(20,10,3,.6); }
+html[data-theme] .toast { background: var(--ivory); color: #3a210c; }
+html[data-theme] .setup-foot { position: sticky; }
+html[data-theme] .chip:has(.chip-ic) { padding-left: 14px; background: var(--grain) 0 0 / 300px 150px, linear-gradient(180deg, #7a4a24, #5a3418); }
+html[data-theme] .chip.on:has(.chip-ic) { background: radial-gradient(ellipse at 50% 15%, rgba(255,255,255,.5), transparent 60%), linear-gradient(180deg, #f8d77e, #e7b34a 60%, #c99327); }

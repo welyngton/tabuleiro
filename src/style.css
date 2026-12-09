@@ -215,3 +215,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .adv-title { margin: 26px 0 4px; display: flex; align-items: center; gap: 10px; }
 .adv-title::before { content: ''; width: 12px; height: 26px; border-radius: 4px; background: var(--warn, #ffc800); }
 .lesson.adv .num { background: #ffc800; color: #3d2a00; border-color: #d9a400; }
+/* arrastar peças no celular sem rolar a página */
+canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* história */
+.hist-head { display: flex; gap: 16px; align-items: center; margin-top: 6px; }
+.hist-ic { width: 72px; height: 72px; flex: none; }
+.hist p { font-size: 17px; line-height: 1.65; margin: 0 0 12px; }
+.hist p:last-child { margin-bottom: 0; }

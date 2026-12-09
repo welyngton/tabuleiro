@@ -1,4 +1,5 @@
 import './style.css';
+import './theme.css';
 import { h } from './ui/dom';
 import { isKind, isAnyKind } from './game/factory';
 import { isTKind } from './tgames/types';
@@ -6,7 +7,7 @@ import { tMatchPage } from './pages/tmatch';
 import { tOnlineMatchPage } from './pages/tonline';
 import { tSetupPage, tLessonPage } from './pages/tpages';
 import type { Page } from './pages/types';
-import { homePage, glossaryPage, rulesPage, learnPage, achievementsPage, africaPage } from './pages/info';
+import { homePage, glossaryPage, rulesPage, learnPage, achievementsPage, africaPage, historyPage } from './pages/info';
 import { setupPage } from './pages/setup';
 import { localMatchPage } from './pages/match';
 import { lobbyPage, onlineMatchPage } from './pages/online';
@@ -15,9 +16,12 @@ import { rankingPage, profilePage } from './pages/ranking';
 import { online, track } from './lib/firebase';
 import { isMuted, setMuted, sfx, isMusicOn, setMusic } from './ui/sound';
 
+// visual da mesa: madeira (padrão) ou feltro verde, salvo no aparelho
+const getMesa = () => (localStorage.getItem('tab.mesa') === 'felt' ? 'felt' : 'wood');
+document.documentElement.dataset.theme = getMesa();
 const app = document.getElementById('app')!;
 const nav = h('nav', { class: 'nav' });
-const links: [string, string][] = [['/', 'Jogos'], ['/africanos', 'África'], ['/aprender/chess', 'Aprender'], ['/regras/chess', 'Regras'], ['/glossario', 'Glossário'], ['/ranking/chess', 'Ranking'], ['/conquistas/chess', 'Conquistas']];
+const links: [string, string][] = [['/', 'Jogos'], ['/africanos', 'África'], ['/aprender/chess', 'Aprender'], ['/regras/chess', 'Regras'], ['/historia/chess', 'História'], ['/glossario', 'Glossário'], ['/ranking/chess', 'Ranking'], ['/conquistas/chess', 'Conquistas']];
 if (online) links.push(['/perfil', 'Perfil']);
 nav.append(...links.map(([p, l]) => h('a', { href: '#' + p, 'data-p': p }, l)));
 const main = h('main');
@@ -29,7 +33,11 @@ const musicBtn = h('button', { class: 'chip sm', title: 'Ligar/desligar música'
 const paintMusic = () => { musicBtn.classList.toggle('on', isMusicOn()); };
 musicBtn.onclick = () => { setMusic(!isMusicOn()); paintMusic(); };
 paintMusic();
-app.append(h('header', { class: 'topbar' }, h('a', { class: 'brand', href: '#/' }, h('img', { src: 'favicon.svg', alt: '' }), 'Tabuleiro'), nav, h('div', { class: 'row', style: { gap: '6px' } }, soundBtn, musicBtn)), main);
+const mesaBtn = h('button', { class: 'chip sm', title: 'Trocar o fundo: mesa de madeira ou pano verde' }, '');
+const paintMesa = () => { mesaBtn.textContent = getMesa() === 'wood' ? 'Feltro' : 'Madeira'; };
+mesaBtn.onclick = () => { localStorage.setItem('tab.mesa', getMesa() === 'wood' ? 'felt' : 'wood'); document.documentElement.dataset.theme = getMesa(); paintMesa(); sfx.move(); };
+paintMesa();
+app.append(h('header', { class: 'topbar' }, h('a', { class: 'brand', href: '#/' }, h('img', { src: 'favicon.svg', alt: '' }), 'Tabuleiro'), nav, h('div', { class: 'row', style: { gap: '6px' } }, mesaBtn, soundBtn, musicBtn)), main);
 
 let current: Page | null = null;
 function route() {
@@ -54,6 +62,7 @@ function route() {
   else if (p[0] === 'aprender' && tk && p[2]) page = tLessonPage(tk, p[2]);
   else if (p[0] === 'aprender' && k) page = learnPage(k);
   else if (p[0] === 'regras' && k) page = rulesPage(k);
+  else if (p[0] === 'historia' && k) page = historyPage(k);
   else if (p[0] === 'glossario') page = glossaryPage();
   else if (p[0] === 'africanos') page = africaPage();
   else if (p[0] === 'ranking' && k) page = rankingPage(k);
@@ -66,7 +75,7 @@ function route() {
   const section = '/' + (p[0] ?? '');
   nav.querySelectorAll('a').forEach(a => {
     const dp = a.getAttribute('data-p')!;
-    a.classList.toggle('active', dp === '/' ? path === '/' : dp === path || (section !== '/' && dp.startsWith(section) && (!k || dp.endsWith(k) || ['/aprender', '/regras', '/ranking', '/conquistas'].includes(section))));
+    a.classList.toggle('active', dp === '/' ? path === '/' : dp === path || (section !== '/' && dp.startsWith(section) && (!k || dp.endsWith(k) || ['/aprender', '/regras', '/historia', '/ranking', '/conquistas'].includes(section))));
   });
   track('page_view', { page_path: path });
 }

@@ -17,6 +17,7 @@ export interface BoardState {
   anim?: { from: string; to: string; captures: string[]; path?: string[] } | null;
 }
 export const THEMES: Record<string, { light: number; dark: number; name: string }> = {
+  madeira: { light: 0xeccb93, dark: 0xb07a43, name: 'Madeira' },
   ardosia: { light: 0xa9c2cf, dark: 0x6f8fa1, name: 'Ardósia' },
   floresta: { light: 0xbfd0ae, dark: 0x7e9a6e, name: 'Floresta' },
   areia: { light: 0xe8d6b5, dark: 0xb58b62, name: 'Areia' },
@@ -45,6 +46,7 @@ class BoardScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.view.pointerDown(p.x, p.y));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.view.pointerMove(p.x, p.y, p.isDown));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.view.pointerUp(p.x, p.y));
+    this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.view.pointerUp(p.x, p.y));
     this.view.sceneReady(this);
   }
 }
@@ -53,7 +55,7 @@ export class BoardView {
   game: Phaser.Game;
   scene: BoardScene | null = null;
   state: BoardState | null = null;
-  theme = THEMES[localStorage.getItem('tab.theme') || 'ardosia'] || THEMES.ardosia;
+  theme = THEMES[localStorage.getItem('tab.theme') || 'madeira'] || THEMES.madeira;
   selected: string | null = null;
   dragging: { sq: string; img: Phaser.GameObjects.Image; moved: boolean } | null = null;
   onMove: (from: string, to: string) => void = () => {};
@@ -68,7 +70,7 @@ export class BoardView {
     });
   }
   destroy() { this.game.destroy(true); }
-  setTheme(key: string) { this.theme = THEMES[key] || THEMES.ardosia; localStorage.setItem('tab.theme', key); this.drawBoard(); this.drawHighlights(); }
+  setTheme(key: string) { this.theme = THEMES[key] || THEMES.madeira; localStorage.setItem('tab.theme', key); this.drawBoard(); this.drawHighlights(); }
   sceneReady(s: BoardScene) { this.scene = s; if (this.state) this.setState(this.state); }
 
   // coordenadas

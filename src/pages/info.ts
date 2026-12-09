@@ -1,6 +1,7 @@
 import { h } from '../ui/dom';
 import { GLOSSARY } from '../content/glossary';
 import { RULES } from '../content/rules';
+import { HISTORY } from '../content/history';
 import type { GameKind } from '../games/types';
 import { GAME_NAMES, ALL_KINDS, isKind, type AnyKind } from '../game/factory';
 import { isTKind, isAfrican, AFRICAN, type AfKind } from '../tgames/types';
@@ -122,7 +123,20 @@ export function rulesPage(kind: AnyKind): Page {
     kindTabs(kind, '/regras/'),
     h('h1', null, `Regras: ${GAME_NAMES[kind]}`), h('p', { class: 'muted' }, r.intro),
     ...r.sections.map(s => h('div', { class: 'card', style: { marginBottom: '12px' } }, h('h3', { style: { marginTop: 0 } }, s.title), h('ul', null, ...s.items.map(i => h('li', null, i))))),
-    h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go('/jogar/' + kind) }, 'Jogar'), h('button', { class: 'btn', onclick: () => go('/aprender/' + kind) }, 'Praticar nas lições'), h('button', { class: 'btn ghost', onclick: () => go('/glossario') }, 'Ver glossário'))) };
+    h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go('/jogar/' + kind) }, 'Jogar'), h('button', { class: 'btn', onclick: () => go('/aprender/' + kind) }, 'Praticar nas lições'), h('button', { class: 'btn ghost', onclick: () => go('/historia/' + kind) }, 'História'), h('button', { class: 'btn ghost', onclick: () => go('/glossario') }, 'Ver glossário'))) };
+}
+
+export function historyPage(kind: AnyKind): Page {
+  const hi = HISTORY[kind];
+  return { el: h('div', { class: 'page rules', style: { maxWidth: '820px' } },
+    kindTabs(kind, '/historia/'),
+    h('div', { class: 'hist-head' }, h('img', { src: kindIconSrc(kind), alt: '', class: 'hist-ic' }),
+      h('div', null, h('h1', { style: { margin: 0 } }, `História: ${GAME_NAMES[kind]}`),
+        h('div', { class: 'row', style: { marginTop: '8px' } }, h('span', { class: 'tag' }, '📍 ' + hi.origin), h('span', { class: 'tag' }, '⏳ ' + hi.era)))),
+    h('div', { class: 'card hist', style: { margin: '16px 0 12px' } }, ...hi.text.map(t => h('p', null, t))),
+    h('div', { class: 'card', style: { marginBottom: '16px' } }, h('h3', { style: { marginTop: 0 } }, 'Curiosidades'), h('ul', null, ...hi.facts.map(f => h('li', null, f)))),
+    h('p', { class: 'muted small' }, 'Datas antigas são aproximadas, e a origem de alguns jogos ainda é discutida pelos historiadores.'),
+    h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go('/jogar/' + kind) }, 'Jogar'), h('button', { class: 'btn', onclick: () => go('/regras/' + kind) }, 'Regras'), h('button', { class: 'btn ghost', onclick: () => go('/aprender/' + kind) }, 'Aprender'))) };
 }
 
 export const doneLessons = (k: GameKind): string[] => JSON.parse(localStorage.getItem('tab.lessons.' + k) || '[]');
@@ -173,7 +187,8 @@ export function africaPage(): Page {
     h('div', { class: 'small' }, AF_INFO[k].about),
     h('div', { class: 'row' }, h('button', { class: 'btn ok', onclick: () => go(`/jogar/${k}`) }, 'Jogar'),
       h('button', { class: 'btn ghost', onclick: () => go(`/aprender/${k}`) }, 'Aprender'),
-      h('button', { class: 'btn ghost', onclick: () => go(`/regras/${k}`) }, 'Regras')));
+      h('button', { class: 'btn ghost', onclick: () => go(`/regras/${k}`) }, 'Regras'),
+      h('button', { class: 'btn ghost', onclick: () => go(`/historia/${k}`) }, 'História')));
   return { destroy: () => stopMusic(), el: h('div', { class: 'page' },
     h('div', { class: 'af-hero' }, h('div', { class: 'af-hero-in' },
       h('h1', null, 'Jogos africanos'),

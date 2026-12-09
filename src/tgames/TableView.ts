@@ -34,7 +34,10 @@ class TableScene extends Phaser.Scene {
   create() {
     const g = this.add.graphics().setDepth(-10);
     this.view.r.drawStatic(g, this);
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.view.click(p.x, p.y));
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.view.down(p.x, p.y));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (p.isDown) this.view.drag(p.x, p.y); });
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.view.up(p.x, p.y));
+    this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.view.up(p.x, p.y));
     this.view.ready(this);
   }
 }
@@ -64,7 +67,7 @@ export class TableView<S> {
 
   /** atualiza o estado; `prev` + `move` permitem animar */
   set(s: S, moves: TMove[], opts: { prev?: S | null; move?: TMove | null } = {}) {
-    this.state = s; this.moves = moves; this.selected = null;
+    this.state = s; this.moves = moves; this.selected = null; this.pend = null;
     if (opts.move && !opts.move.action) this.last = opts.move.side ? { to: opts.move.from! } : { from: opts.move.from, to: opts.move.to };
     if (this.scene) this.paint(opts.prev ?? null, opts.move ?? null);
   }
@@ -177,22 +180,59 @@ export class TableView<S> {
     const sp = this.r.spot(this.state!, id, this.ctx);
     return sp && Math.abs(x - sp.x) <= sp.w / 2 && Math.abs(y - sp.y) <= sp.h / 2;
   }
-  click(x: number, y: number) {
+  /** toque/clique completo (também usado pelos testes automáticos) */
+  click(x: number, y: number) { this.down(x, y); this.up(x, y); }
+  private pend: { f: string; was: string | null; img: Phaser.GameObjects.Image | null; ox: number; oy: number; x0: number; y0: number; on: boolean; tol: number } | null = null;
+  /** imagem da peça que está no ponto de origem `f` */
+  private pieceAt(f: string) {
+    const sp = this.r.spot(this.state!, f, this.ctx); if (!sp) return null;
+    const cx = sp.mx ?? sp.x, cy = sp.my ?? sp.y, rad = Math.max(sp.w, sp.h) / 2 + 4;
+    let best: Phaser.GameObjects.Image | null = null, bd = Infinity;
+    for (const o of this.objs.values()) {
+      const d = Math.hypot(o.x - cx, o.y - cy);
+      if (d <= rad && (d < bd - 1 || (Math.abs(d - bd) <= 1 && best && o.depth > best.depth))) { bd = d; best = o; }
+    }
+    return best;
+  }
+  down(x: number, y: number) {
+    this.pend = null;
     if (!this.state) return;
     const play = this.moves.filter(m => !m.action);
     if (!play.length) return;
-    // destino?
     const cand = play.filter(m => (this.selected ? m.from === this.selected : m.from === null));
     const tgt = cand.find(m => this.hit(m.to, x, y));
     if (tgt) { this.selected = null; this.onPick(tgt); return; }
     const f = this.froms().find(id => this.hit(id, x, y));
     if (f) {
-      const opts = play.filter(m => m.from === f);
-      const dests = new Set(opts.map(m => m.to));
-      if (dests.size === 1) { this.selected = null; this.onPick(opts[0]); return; }
-      this.selected = this.selected === f ? null : f;
+      const img = this.pieceAt(f);
+      const sp = this.r.spot(this.state, f, this.ctx)!;
+      this.pend = { f, was: this.selected, img, ox: img?.x ?? 0, oy: img?.y ?? 0, x0: x, y0: y, on: false, tol: Math.max(8, Math.min(sp.w, sp.h) / 4) };
+      this.selected = f;
     } else this.selected = null;
     this.drawMarks();
+  }
+  drag(x: number, y: number) {
+    const p = this.pend; if (!p || !p.img || !this.scene) return;
+    if (!p.on && Math.hypot(x - p.x0, y - p.y0) < p.tol) return;
+    if (!p.on) { p.on = true; this.scene.tweens.killTweensOf(p.img); p.img.setDepth(200); p.img.setScale(p.img.scale * 1.12); }
+    p.img.setPosition(p.ox + x - p.x0, p.oy + y - p.y0);
+  }
+  up(x: number, y: number) {
+    const p = this.pend; this.pend = null;
+    if (!p || !this.state) return;
+    const opts = this.moves.filter(m => !m.action && m.from === p.f);
+    if (p.on) {
+      const m = opts.find(o => this.hit(o.to, x, y));
+      if (p.img) p.img.setScale(p.img.scale / 1.12);
+      if (m) { this.selected = null; this.onPick(m); return; }
+      // solto fora de um destino: volta para a casa e mantém a seleção
+      if (p.img && this.scene) this.scene.tweens.add({ targets: p.img, x: p.ox, y: p.oy, duration: 180, ease: 'Cubic.easeOut', onComplete: () => this.paint(null, null) });
+      return;
+    }
+    // toque simples
+    const dests = new Set(opts.map(m => m.to));
+    if (dests.size === 1) { this.selected = null; this.onPick(opts[0]); return; }
+    if (p.was === p.f) { this.selected = null; this.drawMarks(); }
   }
   /** brilho rápido num ponto (ex.: captura) */
   flash(id: string, color = 0xff4b4b) {
